@@ -1,7 +1,7 @@
 'use client';
 import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
-import { BellRing, CalendarClock, Check, Copy, KeyRound, Landmark, Pause, Play, Scale, Smartphone, Trash2, TrendingDown, TrendingUp, HandHeart } from 'lucide-react';
+import { BellRing, Brain, CalendarClock, Check, Copy, KeyRound, Landmark, Pause, Play, Scale, Smartphone, Trash2, TrendingDown, TrendingUp, HandHeart } from 'lucide-react';
 import { IS_DEMO, rpc } from '@/lib/supabase';
 import { num, sar, today } from '@/lib/format';
 import { Button, Card, Field, Input, Modal, MoneyInput, Select, isMoney, useToast } from '@/components/ui';
@@ -175,7 +175,7 @@ export function ZakatModal({ open, o, onClose, onSaved }: { open: boolean; o: O;
 }
 
 // ------------------------------------------------------------------ settings (payday + opt-in alerts)
-export function SettingsModal({ open, o, onClose, onSaved, onShortcut }: { open: boolean; o: O; onClose: () => void; onSaved: () => void; onShortcut: () => void }) {
+export function SettingsModal({ open, o, onClose, onSaved, onShortcut, onRules }: { open: boolean; o: O; onClose: () => void; onSaved: () => void; onShortcut: () => void; onRules: () => void }) {
   const toast = useToast();
   const [payday, setPayday] = useState(String(o.settings?.payday ?? 27));
   const [notify, setNotify] = useState(!!o.settings?.notify);
@@ -197,6 +197,10 @@ export function SettingsModal({ open, o, onClose, onSaved, onShortcut }: { open:
       <Smartphone className="size-5 text-brand-600" /><span className="flex-1"><span className="block text-sm font-medium">تتبع رسائل البنك تلقائياً</span>
         <span className="block text-xs text-muted">{o.settings?.capture ? 'مفعّل — اضغط للإدارة' : 'اختصار آيفون يسجل عملياتك بدون نسخ ولصق'}</span></span>
       {o.settings?.capture && <Check className="size-4 text-pos" />}
+    </button>
+    <button onClick={onRules} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-start hover:bg-canvas">
+      <Brain className="size-5 text-gold-700" /><span className="flex-1"><span className="block text-sm font-medium">التصنيفات المتعلَّمة</span>
+        <span className="block text-xs text-muted">المتاجر اللي صححت تصنيفها — تنطبق تلقائياً على الرسائل الجاية</span></span>
     </button>
   </Modal>;
 }

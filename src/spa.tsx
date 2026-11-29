@@ -7,6 +7,7 @@ import { AppShell } from '@/components/shell';
 import { currentPath, go } from '@/lib/nav';
 import P0 from '@/app/admin/loan-applications/page';
 import EvA from '@/app/admin/events/page';
+import AnnA from '@/app/admin/announcements/page';
 import EvM from '@/app/member/events/page';
 import MrA from '@/app/admin/monthly-reports/page';
 import MrM from '@/app/member/reports/page';
@@ -55,6 +56,7 @@ import { registerSW } from '@/lib/push';
 const ROUTES: Record<string, ComponentType> = {
   '/admin/loan-applications/': P0,
   '/admin/events/': EvA,
+  '/admin/announcements/': AnnA,
   '/member/events/': EvM,
   '/admin/monthly-reports/': MrA,
   '/member/reports/': MrM,

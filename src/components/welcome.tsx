@@ -1,11 +1,13 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import clsx from 'clsx';
+import { CalendarDays, HandCoins, PieChart, Sparkles, Wallet } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
 /** Family phrases shown under the greeting — edit freely. */
 export const FAMILY_PHRASES = [
   'ما يجمعنا أكبر من أي رصيد',
-  'من الحريق إلى الأحساء… والأصل واحد',
+  'سنشد عضدك بأخيك',
   'صندوقنا أمان العائلة اليوم وبكرة',
   'يد الله مع الجماعة',
   'كل ريال ندخره اليوم سند لأهلنا بكرة',
@@ -45,42 +47,58 @@ export function usePhrase(intervalMs: number, random = false) {
 
 const SEEN_KEY = 'asf-welcome-seen';
 
-/** Full-screen intro shown once per browser session after signing in. Tap anywhere to skip. */
+/** Lets the announcement overlay wait until the welcome intro has finished. */
+export const welcomeState = { active: false };
+const welcomeDone = () => { welcomeState.active = false; try { window.dispatchEvent(new Event('asf-welcome-done')); } catch {} };
+
+const CHIPS: { label: string; icon: ReactNode; cls: string; pos: React.CSSProperties; fx: string; fy: string; fr: string }[] = [
+  { label: 'رصيدي', icon: <Wallet className="size-5" />, cls: 'bg-brand-900 text-gold-300', pos: { right: '8%', top: '14%' }, fx: '60px', fy: '-80px', fr: '-14deg' },
+  { label: 'قروضي', icon: <HandCoins className="size-5" />, cls: 'bg-white text-brand-800', pos: { left: '9%', top: '18%' }, fx: '-70px', fy: '-60px', fr: '12deg' },
+  { label: 'ماليتي', icon: <PieChart className="size-5" />, cls: 'bg-[#D6BC8C] text-brand-900', pos: { right: '11%', bottom: '20%' }, fx: '80px', fy: '60px', fr: '10deg' },
+  { label: 'نَجْد', icon: <Sparkles className="size-5" />, cls: 'bg-brand-600 text-gold-300', pos: { left: '12%', bottom: '22%' }, fx: '-80px', fy: '70px', fr: '-12deg' },
+  { label: 'تقويمي', icon: <CalendarDays className="size-5" />, cls: 'bg-white text-brand-800', pos: { left: '43%', top: '7%' }, fx: '0px', fy: '-90px', fr: '8deg' },
+];
+
+/** Full-screen motion intro shown once per browser session after signing in. Tap anywhere to skip. */
 export function WelcomeSplash() {
   const { profile } = useAuth();
   const [show, setShow] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const { phrase, key } = usePhrase(2200, true);
+  const { phrase } = usePhrase(60000, true);
 
   useEffect(() => {
     let seen = false;
     try { seen = sessionStorage.getItem(SEEN_KEY) === '1'; sessionStorage.setItem(SEEN_KEY, '1'); } catch {}
-    if (!seen) setShow(true);
+    if (!seen) { welcomeState.active = true; setShow(true); }
   }, []);
   useEffect(() => {
     if (!show) return;
-    const t = setTimeout(() => setLeaving(true), 5600);
+    const t = setTimeout(() => setLeaving(true), 5200);
     return () => clearTimeout(t);
   }, [show]);
   useEffect(() => {
     if (!leaving) return;
-    const t = setTimeout(() => setShow(false), 700);
+    const t = setTimeout(() => { setShow(false); welcomeDone(); }, 600);
     return () => clearTimeout(t);
   }, [leaving]);
 
   if (!show || !profile) return null;
+  const name = firstName(profile.full_name);
   return (
-    <div role="dialog" aria-label="ترحيب" onClick={() => setLeaving(true)}
-      className={`asf-splash shurfa fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-brand-900 px-6 text-center text-white ${leaving ? 'asf-splash-out' : ''}`}>
-      <div className="asf-glow pointer-events-none absolute left-1/2 top-1/2 size-[640px] rounded-full" />
-      <img src="/brand/mark-gold.svg" alt="" className="asf-mark relative h-24 w-28 sm:h-28 sm:w-32" />
-      <div className="asf-greet relative mt-8 font-display text-xl text-gold-300 sm:text-2xl">{greeting()}</div>
-      <div className="asf-name relative mt-1 font-display text-5xl font-semibold leading-tight sm:text-6xl">{firstName(profile.full_name)}</div>
-      <div className="asf-rule relative mt-6 h-[3px] rounded bg-gold-500" />
-      <div className="relative mt-6 h-8 sm:h-9">
-        <div key={key} className="asf-phrase text-lg text-white/90 sm:text-xl">{phrase}</div>
+    <div role="dialog" aria-label="ترحيب" onClick={() => setLeaving(true)} className={clsx('mg-stage cursor-pointer select-none', leaving && 'mg-out')}>
+      <div className="mg-blobs" aria-hidden><div className="mg-blob b1" /><div className="mg-blob b2" /><div className="mg-blob b3" /></div>
+      {CHIPS.map((c, i) => <div key={c.label} aria-hidden className={clsx('mg-chip hidden size-[86px] sm:flex', c.cls)}
+        style={{ ...c.pos, ['--d' as any]: `${1500 + i * 90}ms`, ['--fx' as any]: c.fx, ['--fy' as any]: c.fy, ['--fr' as any]: c.fr }}>
+        {c.icon}<span className="mt-1 text-[11px] font-medium">{c.label}</span></div>)}
+      <div className="relative flex flex-col items-center">
+        <img src="/brand/mark-gold.svg" alt="" className="mg-pop h-20 w-24 sm:h-24 sm:w-28" style={{ ['--d' as any]: '150ms' }} />
+        <div className="mg-in mt-6 font-display text-xl font-semibold text-gold-700 sm:text-2xl" style={{ ['--d' as any]: '600ms' }}>{greeting()}</div>
+        <div className="mg-in mg-grad mt-1 px-4 font-display text-[64px] font-extrabold leading-[1.25] sm:text-[88px]" style={{ ['--d' as any]: '850ms' }}>{name}</div>
+        <div className="mg-pill mt-5 rounded-full bg-gradient-to-l from-brand-900 via-brand-600 to-gold-700 px-6 py-2.5 text-base font-medium text-[#F6F1E8] shadow-lg sm:text-lg"
+          style={{ ['--d' as any]: '1350ms' }}>{phrase}</div>
       </div>
-      <div className="asf-hint absolute bottom-8 text-xs text-brand-200">اضغط للمتابعة</div>
+      <div className="mg-in absolute bottom-14 text-xs text-brand-700/60" style={{ ['--d' as any]: '2400ms' }}>اضغط للمتابعة</div>
+      <div className="mg-band" aria-hidden />
     </div>
   );
 }

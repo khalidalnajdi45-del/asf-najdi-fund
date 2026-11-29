@@ -4,7 +4,7 @@ import { parseSms, parseMany } from '../src/lib/bank-sms';
 describe('bank SMS parser', () => {
   it('reads a mada POS purchase', () => {
     const p = parseSms('شراء عبر نقاط البيع\nبطاقة: 4567 ;مدى\nمبلغ: SAR 45.50\nلدى: STARBUCKS RIYADH\nفي: 2026-11-18 14:22')!;
-    expect(p).toMatchObject({ kind: 'expense', amount: 45.5, date: '2026-11-18', guess: 'مطاعم ومقاهي' });
+    expect(p).toMatchObject({ kind: 'expense', amount: 45.5, date: '2026-11-18', guess: 'قهوة' });
     expect(p.merchant).toMatch(/STARBUCKS/);
   });
   it('reads English purchase with comma thousands', () => {

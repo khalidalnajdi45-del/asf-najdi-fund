@@ -230,8 +230,10 @@ begin
           ('expense','سكن وإيجار',3200,1,'إيجار الشقة'),
           ('expense','بقالة وتموين',640 + k*35,4,'بنده'),
           ('expense','بقالة وتموين',410 - k*20,15,'العثيم'),
-          ('expense','مطاعم ومقاهي',185 + k*12,6,'ستاربكس والبيك'),
-          ('expense','مطاعم ومقاهي',260,19,'جاهز'),
+          ('expense','قهوة',95 + k*8,6,'ستاربكس'),
+          ('expense','قهوة',38,12,'الوادي'),
+          ('expense','مطاعم',120 + k*6,9,'البيك'),
+          ('expense','مطاعم',260,19,'جاهز'),
           ('expense','مواصلات ووقود',300 - k*10,8,'الدريس'),
           ('expense','فواتير واتصالات',230,10,'STC'),
           ('expense','مصروف البيت',900,2,'مصروف البيت'),
@@ -240,11 +242,11 @@ begin
         if mo + (c.d - 1) <= public.fund_today() then
           insert into public.pf_transactions(user_id, kind, amount, category_id, note, tx_date, source)
           values (v_u[2], c.kind, c.amt, (select id from public.pf_categories where user_id = v_u[2] and kind = c.kind and name = c.cat),
-                  c.note, mo + (c.d - 1), case when c.note in ('بنده','جاهز','STC') then 'sms' else 'manual' end);
+                  c.note, mo + (c.d - 1), case when c.note in ('بنده','جاهز','STC','الوادي','ستاربكس') then 'sms' else 'manual' end);
         end if;
       end loop;
     end loop;
-    insert into public.pf_budgets select v_u[2], id, b from public.pf_categories, (values ('بقالة وتموين',1200),('مطاعم ومقاهي',500),('مواصلات ووقود',400),('مصروف البيت',1000)) x(n,b)
+    insert into public.pf_budgets select v_u[2], id, b from public.pf_categories, (values ('بقالة وتموين',1200),('مطاعم',400),('قهوة',200),('مواصلات ووقود',400),('مصروف البيت',1000)) x(n,b)
       where user_id = v_u[2] and kind = 'expense' and name = x.n;
     insert into public.pf_settings(user_id, payday, notify) values (v_u[2], 27, false);
     insert into public.pf_recurring(user_id, kind, amount, category_id, title, provider, day_of_month, start_month, is_commitment, end_month, total_amount)
@@ -259,3 +261,9 @@ begin
   update public.fund_settings set loan_block_if_overdue = true, loan_auto_approve = true where id = 1;
 end
 $seed$;
+
+-- an exceptional announcement so the demo shows the motion card after the welcome intro
+insert into public.announcements(style, badge, title, body, highlight, cta_label, cta_link, created_by)
+select 'celebration', 'خبر يفرح', 'أرباح الصندوق لهذا العام', 'الحمد لله، حققت استثمارات الصندوق عائداً طيباً هذا العام، وبتنعكس على أرصدة الأعضاء بعد الإقفال السنوي.',
+       '+8.4%', 'شوف استثمارات الصندوق', '/member/investments/', id
+  from public.app_users where role = 'manager' limit 1;

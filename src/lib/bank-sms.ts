@@ -18,7 +18,8 @@ const MERCHANT = /(?:لدى|عند|في\s*متجر|من\s*متجر|التاجر|
 const DATE = [/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/, /(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/];
 
 const RULES: [RegExp, string][] = [
-  [/(starbucks|ستاربكس|كافيه|cafe|coffee|قهوة|مطعم|restaurant|mcdonald|ماكدونالدز|kfc|البيك|albaik|hunger|هنقر|jahez|جاهز|مرسول|marsool|toyou|كيتا|keeta|شاورما|burger|بيتزا|pizza|dunkin|tim hortons|barns|بارنز|kudu|كودو)/i, 'مطاعم ومقاهي'],
+  [/(starbucks|ستاربكس|كافيه|كوفي|cafe|café|coffee|قهوة|dunkin|دانكن|tim hortons|تيم هورتنز|barns|بارنز|dr\.? ?cafe|د\.? ?كيف|half million|هاف مليون|overdose|اوفردوز|brew ?92|arabica|ارابيكا|joffrey|جوفري|java time|جافا تايم|محمصة|roaster|specialty)/i, 'قهوة'],
+  [/(مطعم|restaurant|mcdonald|ماكدونالدز|kfc|البيك|albaik|hunger|هنقر|jahez|جاهز|مرسول|marsool|toyou|كيتا|keeta|شاورما|burger|برجر|بيتزا|pizza|kudu|كودو|herfy|هرفي|shawarmer|شاورمر|maestro|مايسترو|domino|دومينوز|subway|صب واي|popeyes|بوبايز|texas|تكساس|al ?romansiah|الرومانسية|مندي|كبسة|grill|مشويات)/i, 'مطاعم'],
   [/(panda|بنده|هايبر|othaim|العثيم|danube|الدانوب|tamimi|التميمي|lulu|لولو|carrefour|كارفور|nesto|نستو|farm|المزرعة|بقالة|تموينات|nana|نعناع|ninja|نينجا|سوبرماركت|supermarket)/i, 'بقالة وتموين'],
   [/(aldrees|الدريس|sasco|ساسكو|petromin|بترومين|naft|نفط|محطة|petrol|fuel|وقود|بنزين|uber|اوبر|careem|كريم|parking|مواقف|سلامة|saher|ساهر)/i, 'مواصلات ووقود'],
   [/(stc|mobily|موبايلي|zain|زين|كهرباء|electric|مياه|water|internet|انترنت|فاتورة|سداد\s*فواتير|bill)/i, 'فواتير واتصالات'],
@@ -57,6 +58,12 @@ export function parseSms(raw: string): ParsedSms | null {
   if (merchant && /^[\d\s:/.-]+$/.test(merchant)) merchant = null;
   const guess = RULES.find(([re]) => re.test(t))?.[1] ?? null;
   return { kind, amount: Math.round(amount * 100) / 100, date: parseDate(t), merchant, guess: kind === 'income' && guess !== 'الراتب' ? null : guess, raw: raw.trim() };
+}
+
+/** Normalised merchant name used as the key of learned rules — must match public._pf_mkey() in SQL. */
+export function merchantKey(m: string | null | undefined): string | null {
+  const k = (m ?? '').toLowerCase().replace(/[0-9٠-٩#*_./\\:+-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return k || null;
 }
 
 /** Several messages pasted at once: split on blank lines (or repeated headers). */

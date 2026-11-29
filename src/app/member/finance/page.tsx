@@ -1,13 +1,13 @@
 'use client';
 import clsx from 'clsx';
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ClipboardPaste, Flag, Landmark, Lock, MessageSquareText, Pause, Play, Plus, Repeat, Settings2, Smartphone, Sparkles, Target, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Brain, Pencil, ChevronLeft, ChevronRight, ClipboardPaste, Flag, Landmark, Lock, MessageSquareText, Pause, Play, Plus, Repeat, Settings2, Smartphone, Sparkles, Target, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { CommitmentModal, Commitments, Forecast, SettingsModal, ShortcutModal, ZakatCard, ZakatModal, type Ov2 } from './extras';
 import { rpc } from '@/lib/supabase';
 import { useData } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import { date, num, sar, today } from '@/lib/format';
-import { parseMany, type ParsedSms } from '@/lib/bank-sms';
+import { merchantKey, parseMany, type ParsedSms } from '@/lib/bank-sms';
 import { Button, Card, ErrorBox, Field, Input, Loading, Modal, MoneyInput, PageHeader, Select, isMoney, useToast } from '@/components/ui';
 
 type Cat = { id: string; kind: 'income' | 'expense'; name: string; color: string };
@@ -33,7 +33,8 @@ export default function MyFinance() {
   const toast = useToast();
   const [month, setMonth] = useState(today());
   const d = useData<Ov>(() => rpc<Ov>('pf_overview', { p_month: month }), [month]);
-  const [modal, setModal] = useState<null | 'tx' | 'sms' | 'budget' | 'goal' | 'rec' | 'settings' | 'commit' | 'zakat' | 'shortcut'>(null);
+  const [modal, setModal] = useState<null | 'tx' | 'sms' | 'budget' | 'goal' | 'rec' | 'settings' | 'commit' | 'zakat' | 'shortcut' | 'rules'>(null);
+  const [edit, setEdit] = useState<Tx | null>(null);
   const [txKind, setTxKind] = useState<'income' | 'expense'>('expense');
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); if (ok) toast.ok(ok); d.reload(); } catch (e: any) { toast.err(e.message); }
@@ -103,7 +104,7 @@ export default function MyFinance() {
         <Card className="lg:col-span-3" pad={false} title={`عمليات ${calendar ? mLabel(cy.start) : cycleMonth(cy.start)}`} actions={<span className="flex gap-3 text-xs">
           <button onClick={() => { setTxKind('income'); setModal('tx'); }} className="text-brand-600 hover:underline">+ دخل</button>
           <button onClick={() => { setTxKind('expense'); setModal('tx'); }} className="text-brand-600 hover:underline">+ مصروف</button></span>}>
-          <TxList rows={o.transactions} onDelete={id => run(() => rpc('pf_delete_tx', { p_id: id }), 'حُذفت')} />
+          <TxList rows={o.transactions} onEdit={setEdit} onDelete={id => run(() => rpc('pf_delete_tx', { p_id: id }), 'حُذفت')} />
         </Card>
         <div className="space-y-4 lg:col-span-2">
           <Card title="التزاماتي الشهرية" actions={<button onClick={() => setModal('commit')} className="flex items-center gap-1 text-xs text-brand-600 hover:underline"><Plus className="size-3.5" />التزام</button>}>
@@ -125,7 +126,9 @@ export default function MyFinance() {
       <SmsModal open={modal === 'sms'} cats={o.categories} onClose={() => setModal(null)} onSaved={() => { setModal(null); d.reload(); }} />
       <BudgetModal open={modal === 'budget'} ov={o} onClose={() => setModal(null)} onSaved={() => d.reload()} />
       <GoalModal open={modal === 'goal'} onClose={() => setModal(null)} onSaved={() => { setModal(null); d.reload(); }} />
-      <SettingsModal open={modal === 'settings'} o={o} onClose={() => setModal(null)} onSaved={() => d.reload()} onShortcut={() => setModal('shortcut')} />
+      <SettingsModal open={modal === 'settings'} o={o} onClose={() => setModal(null)} onSaved={() => d.reload()} onShortcut={() => setModal('shortcut')} onRules={() => setModal('rules')} />
+      <EditTxModal tx={edit} cats={o.categories} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); d.reload(); }} />
+      <RulesModal open={modal === 'rules'} onClose={() => setModal(null)} />
       <CommitmentModal open={modal === 'commit'} cats={o.categories} onClose={() => setModal(null)} onSaved={() => { setModal(null); d.reload(); }} />
       <ZakatModal open={modal === 'zakat'} o={o} onClose={() => setModal(null)} onSaved={() => d.reload()} />
       <ShortcutModal open={modal === 'shortcut'} o={o} onClose={() => setModal(null)} onSaved={() => d.reload()} />
@@ -211,7 +214,7 @@ function Goals({ goals, run }: { goals: Ov['goals']; run: (fn: () => Promise<unk
   );
 }
 
-function TxList({ rows, onDelete }: { rows: Tx[]; onDelete: (id: string) => void }) {
+function TxList({ rows, onDelete, onEdit }: { rows: Tx[]; onDelete: (id: string) => void; onEdit: (t: Tx) => void }) {
   const groups = useMemo(() => {
     const m = new Map<string, Tx[]>();
     rows.forEach(r => m.set(r.date, [...(m.get(r.date) ?? []), r]));
@@ -225,9 +228,9 @@ function TxList({ rows, onDelete }: { rows: Tx[]; onDelete: (id: string) => void
         <ul>{list.map(t => <li key={t.id} className="group flex items-center gap-3 px-4 py-2.5 text-sm">
           <span className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg', t.kind === 'income' ? 'bg-brand-50 text-brand-700' : 'bg-canvas')} style={t.kind === 'expense' && t.color ? { color: t.color } : undefined}>
             {t.kind === 'income' ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}</span>
-          <span className="min-w-0 flex-1"><span className="block truncate font-medium">{t.note || t.category || (t.kind === 'income' ? 'دخل' : 'مصروف')}</span>
-            <span className="flex items-center gap-1.5 text-xs text-muted">{t.category ?? 'بدون تصنيف'}
-              {t.source === 'sms' && <MessageSquareText className="size-3" aria-label="من رسالة البنك" />}{t.source === 'recurring' && <Repeat className="size-3" aria-label="متكرر" />}</span></span>
+          <button type="button" onClick={() => onEdit(t)} className="min-w-0 flex-1 text-start"><span className="block truncate font-medium">{t.note || t.category || (t.kind === 'income' ? 'دخل' : 'مصروف')}</span>
+            <span className="flex items-center gap-1.5 text-xs text-muted"><span className={clsx(!t.category && 'text-gold-700 underline decoration-dotted')}>{t.category ?? 'بدون تصنيف — اضغط للتصنيف'}</span><Pencil className="size-3 opacity-50" />
+              {t.source === 'sms' && <MessageSquareText className="size-3" aria-label="من رسالة البنك" />}{t.source === 'recurring' && <Repeat className="size-3" aria-label="متكرر" />}</span></button>
           <span className={clsx('font-semibold num-cell', t.kind === 'income' ? 'text-pos' : '')}>{t.kind === 'income' ? '+' : '−'}{sar(t.amount)}</span>
           <button onClick={() => onDelete(t.id)} className="text-muted opacity-40 hover:text-neg group-hover:opacity-100" aria-label="حذف"><Trash2 className="size-4" /></button>
         </li>)}</ul>
@@ -281,18 +284,24 @@ function TxModal({ open, kind, setKind, cats, onClose, onSaved }: { open: boolea
 function SmsModal({ open, cats, onClose, onSaved }: { open: boolean; cats: Cat[]; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
   const [text, setText] = useState('');
-  const [rows, setRows] = useState<(ParsedSms & { on: boolean; cat: string })[] | null>(null);
+  const [rows, setRows] = useState<(ParsedSms & { on: boolean; cat: string; first: string })[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const rules = useData<Rule[]>(() => open ? rpc<Rule[]>('pf_rules') : Promise.resolve([]), [open]);
   const byName = (n: string | null, kind: string) => cats.find(c => c.kind === kind && c.name === n)?.id ?? '';
+  const learned = (m: string | null, kind: string) => { const k = merchantKey(m); return k ? rules.data?.find(r => r.kind === kind && r.merchant === k)?.category_id ?? '' : ''; };
   const read = () => {
     const p = parseMany(text);
     if (!p.length) { toast.err('ما قدرت أقرأ مبلغ من الرسالة — تأكد إنها رسالة عملية من البنك'); return; }
-    setRows(p.map(x => ({ ...x, on: true, cat: byName(x.guess, x.kind) })));
+    setRows(p.map(x => { const c = learned(x.merchant, x.kind) || byName(x.guess, x.kind); return { ...x, on: true, cat: c, first: c }; }));
   };
   const save = async () => {
     setBusy(true);
     try {
-      for (const r of rows!.filter(r => r.on)) await rpc('pf_add_tx', { p_kind: r.kind, p_amount: String(r.amount), p_category: r.cat || null, p_date: r.date ?? today(), p_note: r.merchant, p_source: 'sms' });
+      for (const r of rows!.filter(r => r.on)) {
+        const id = await rpc<string>('pf_add_tx', { p_kind: r.kind, p_amount: String(r.amount), p_category: r.cat || null, p_date: r.date ?? today(), p_note: r.merchant, p_source: 'sms' });
+        // the member corrected the category → remember it for this merchant
+        if (r.cat && r.cat !== r.first && merchantKey(r.merchant)) await rpc('pf_learn_from_tx', { p_id: id, p_apply_past: false });
+      }
       toast.ok(`سُجلت ${rows!.filter(r => r.on).length} عملية`); setText(''); setRows(null); onSaved();
     } catch (e: any) { toast.err(e.message); } finally { setBusy(false); }
   };
@@ -385,5 +394,62 @@ function RecModal({ open, cats, onClose, onSaved }: { open: boolean; cats: Cat[]
     </div>
     <Field label="التصنيف"><Select value={cat} onChange={e => setCat(e.target.value)} options={catOptions(cats, kind)} placeholder="اختر التصنيف" /></Field>
     <Field label="الوصف"><Input value={note} onChange={e => setNote(e.target.value)} maxLength={120} placeholder={kind === 'income' ? 'الراتب' : 'إيجار الشقة'} /></Field>
+  </Modal>;
+}
+
+// ---------------------------------------------------------------- edit + learning
+type Rule = { kind: 'income' | 'expense'; merchant: string; label: string | null; category_id: string; category: string; hits: number };
+
+function EditTxModal({ tx, cats, onClose, onSaved }: { tx: Tx | null; cats: Cat[]; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [amount, setAmount] = useState(''), [cat, setCat] = useState(''), [day, setDay] = useState(''), [note, setNote] = useState('');
+  const [learn, setLearn] = useState(true), [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<string | null>(null);
+  if (tx && last !== tx.id) { setLast(tx.id); setAmount(String(num(tx.amount))); setCat(tx.category_id ?? ''); setDay(tx.date); setNote(tx.note ?? ''); setLearn(true); }
+  if (!tx && last) setLast(null);
+  const changed = !!tx && cat !== (tx.category_id ?? '');
+  const canLearn = !!merchantKey(note) && !!cat && tx?.source !== 'recurring';
+  const catName = cats.find(c => c.id === cat)?.name;
+  const save = async () => {
+    if (!tx) return;
+    setBusy(true);
+    try {
+      await rpc('pf_update_tx', { p_id: tx.id, p_amount: amount, p_category: cat || null, p_date: day, p_note: note || null });
+      if (canLearn && learn && (changed || tx.source === 'sms')) {
+        const n = await rpc<number>('pf_learn_from_tx', { p_id: tx.id, p_apply_past: true });
+        toast.ok(`تم — «${note.trim()}» يُصنَّف «${catName}» تلقائياً من الآن${n ? ` · وعُدّلت ${n} عملية سابقة` : ''}`);
+      } else toast.ok('حُفظت العملية');
+      onSaved();
+    } catch (e: any) { toast.err(e.message); } finally { setBusy(false); }
+  };
+  return <Modal open={!!tx} onClose={onClose} title="تعديل العملية" footer={<Button loading={busy} disabled={!isMoney(amount)} onClick={save}>حفظ</Button>}>
+    {tx && <>
+      <Field label="التصنيف"><Select value={cat} onChange={e => setCat(e.target.value)} options={catOptions(cats, tx.kind)} placeholder="بدون تصنيف" /></Field>
+      {canLearn && <label className={clsx('flex cursor-pointer items-start gap-3 rounded-xl border p-3', learn ? 'border-gold-300 bg-gold-100/40' : 'border-line')}>
+        <input type="checkbox" className="mt-1 size-4 accent-brand-600" checked={learn} onChange={e => setLearn(e.target.checked)} />
+        <span><span className="flex items-center gap-1.5 text-sm font-medium"><Brain className="size-4 text-gold-700" />تعلّم من هذا التصنيف</span>
+          <span className="mt-0.5 block text-xs text-muted">أي عملية جاية من «{note.trim()}» تنحسب «{catName}» تلقائياً، وتتعدل العمليات السابقة من نفس المتجر.</span></span>
+      </label>}
+      <Field label="المبلغ"><MoneyInput value={amount} onChange={setAmount} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="التاريخ"><Input type="date" value={day} onChange={e => setDay(e.target.value)} /></Field>
+        <Field label={tx.source === 'sms' ? 'المتجر' : 'ملاحظة'}><Input value={note} onChange={e => setNote(e.target.value)} maxLength={160} /></Field>
+      </div>
+    </>}
+  </Modal>;
+}
+
+function RulesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const toast = useToast();
+  const d = useData<Rule[]>(() => open ? rpc<Rule[]>('pf_rules') : Promise.resolve([]), [open]);
+  const forget = async (r: Rule) => { try { await rpc('pf_forget_rule', { p_kind: r.kind, p_merchant: r.merchant }); d.reload(); toast.ok('حُذفت القاعدة'); } catch (e: any) { toast.err(e.message); } };
+  return <Modal open={open} onClose={onClose} title="التصنيفات المتعلَّمة">
+    <p className="text-sm text-muted">كل ما عدّلت تصنيف عملية من رسائل البنك، نتذكره للمتجر نفسه. احذف أي قاعدة ما تبيها.</p>
+    {!d.data ? <Loading /> : !d.data.length ? <div className="rounded-xl border border-dashed border-line py-8 text-center text-sm text-muted">ما فيه قواعد بعد — اضغط على أي عملية وغيّر تصنيفها.</div>
+      : <ul className="divide-y divide-line rounded-xl border border-line">{d.data.map(r => <li key={r.kind + r.merchant} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.label || r.merchant}</span>
+          <span className="text-xs text-muted">← {r.category}{r.hits ? ` · طُبّقت ${r.hits} مرة` : ''}</span></span>
+        <button onClick={() => forget(r)} className="text-muted hover:text-neg" aria-label="حذف"><Trash2 className="size-4" /></button>
+      </li>)}</ul>}
   </Modal>;
 }

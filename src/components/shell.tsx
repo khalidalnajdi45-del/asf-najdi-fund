@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import {
   ArrowUpFromLine, BarChart3, Bell, BookOpen, CalendarCheck, FileText, HandCoins, LayoutDashboard, LogOut, Menu,
-  PiggyBank, Receipt, ScrollText, Settings, ShieldCheck, TrendingUp, Coins, Gift, Lock, Sparkles, PieChart, User, Users, Wallet, X, FileClock, PartyPopper, Mail, Send,
+  PiggyBank, Receipt, ScrollText, Settings, ShieldCheck, TrendingUp, Coins, Gift, Lock, Sparkles, PieChart, User, Users, Wallet, X, FileClock, PartyPopper, Mail, Send, Megaphone,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { ForcePasswordChange } from './force-password';
@@ -13,6 +13,7 @@ import { loginName } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { Loading } from './ui';
 import { WelcomeSplash } from './welcome';
+import { AnnouncementGate } from './announcement';
 import { NajdFab } from './advisor';
 
 type NavItem = { href: string; label: string; icon: ReactNode; group?: string };
@@ -37,6 +38,7 @@ export const managerNav: NavItem[] = [
   { href: '/admin/messages/', label: 'مراسلة الأعضاء', icon: <Send className={ic} />, group: 'العائلة' },
   { href: '/admin/monthly-reports/', label: 'التقارير الشهرية للأعضاء', icon: <Mail className={ic} />, group: 'العائلة' },
   { href: '/admin/events/', label: 'المناسبات والدعوات', icon: <PartyPopper className={ic} />, group: 'العائلة' },
+  { href: '/admin/announcements/', label: 'الإعلانات الاستثنائية', icon: <Megaphone className={ic} />, group: 'العائلة' },
   { href: '/admin/notifications/', label: 'الإشعارات', icon: <Bell className={ic} />, group: 'النظام' },
   { href: '/admin/audit/', label: 'سجل التدقيق', icon: <ShieldCheck className={ic} />, group: 'النظام' },
   { href: '/admin/settings/', label: 'إعدادات الصندوق', icon: <Settings className={ic} />, group: 'النظام' },
@@ -197,6 +199,7 @@ export function AppShell({ role, children }: { role: 'manager' | 'member'; child
         active={active} onMore={() => setOpen(true)} moreActive={!(role === 'manager' ? MANAGER_TABS : MEMBER_TABS).some(h => active(h))} />
       <NajdFab hidden={active('/member/advisor/') || active('/admin/advisor/')} />
       <WelcomeSplash />
+      <AnnouncementGate />
     </div>
   );
 }

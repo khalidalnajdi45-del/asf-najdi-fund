@@ -20,7 +20,7 @@ let js = r.outputFiles.find(f => f.path.endsWith('.js')).text;
 execSync('npx tailwindcss -i src/app/globals.css -o dist/spa.css --minify', { stdio: 'inherit' });
 let css = readFileSync('dist/spa.css', 'utf8');
 const dataUri = f => 'data:image/svg+xml;base64,' + readFileSync(f).toString('base64');
-for (const n of ['mark-gold', 'mark-plum', 'mark-micro-gold', 'shurfa-gold', 'shurfa-plum']) {
+for (const n of ['mark-gold', 'mark-plum', 'mark-micro-gold', 'shurfa-gold', 'shurfa-plum', 'shurfa-band']) {
   const uri = dataUri(`public/brand/${n}.svg`);
   js = js.split(`/brand/${n}.svg`).join(uri);
   css = css.split(`/brand/${n}.svg`).join(uri);

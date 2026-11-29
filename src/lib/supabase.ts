@@ -25,7 +25,11 @@ export async function rpc<T = any>(fn: string, params: Record<string, any> = {})
 
 export function cleanError(msg: string) {
   if (/JWT|jwt expired/i.test(msg)) return 'انتهت الجلسة، يرجى تسجيل الدخول من جديد';
-  if (/permission denied/i.test(msg)) return 'غير مصرح بهذه العملية';
+  if (/permission denied/i.test(msg)) {
+    // keep the object name so a missing grant can be traced from a screenshot
+    const what = msg.match(/permission denied for (?:table|function|view|sequence|schema) ([\w.]+)/i)?.[1];
+    return 'غير مصرح بهذه العملية' + (what ? ` (${what})` : '') + ' — جرّب تسجيل الخروج والدخول من جديد';
+  }
   if (/duplicate key.*idempotency/i.test(msg)) return 'تم تسجيل هذه العملية مسبقاً';
   if (/Failed to fetch/i.test(msg)) return 'تعذر الاتصال بالخادم، تحقق من الإنترنت';
   return msg;

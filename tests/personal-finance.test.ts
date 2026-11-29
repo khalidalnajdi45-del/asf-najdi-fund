@@ -90,9 +90,9 @@ describe('ماليتي — phase 2', () => {
     const key = await s.val(`select pf_capture_token()`);
     await s.system();
     const h = await s.val(`select encode(extensions.digest($1::text, 'sha256'), 'hex')`, [key]);
-    const r1 = await s.val<any>(`select pf_capture($1, 'expense', 45.5, 'مطاعم ومقاهي', null, 'STARBUCKS', 'abc')`, [h]);
+    const r1 = await s.val<any>(`select pf_capture($1, 'expense', 45.5, 'قهوة', null, 'STARBUCKS', 'abc')`, [h]);
     expect(r1.ok).toBe(true);
-    const r2 = await s.val<any>(`select pf_capture($1, 'expense', 45.5, 'مطاعم ومقاهي', null, 'STARBUCKS', 'abc')`, [h]);
+    const r2 = await s.val<any>(`select pf_capture($1, 'expense', 45.5, 'قهوة', null, 'STARBUCKS', 'abc')`, [h]);
     expect(r2.duplicate).toBe(true);
     const bad = await s.val<any>(`select pf_capture('nope', 'expense', 1, null, null, null, 'x')`);
     expect(bad.ok).toBe(false);
@@ -100,6 +100,36 @@ describe('ماليتي — phase 2', () => {
     expect(Number(await s.val(`select count(*) from notification_deliveries d join notifications n on n.id = d.notification_id where n.type like 'pf_%'`))).toBe(0);
     await s.as(aliUser);
     await expect(s.q(`select pf_capture($1, 'expense', 1, null, null, null, 'y')`, [h])).rejects.toThrow();
+  });
+
+  it('learns merchant categories from corrections; coffee is separate from restaurants', async () => {
+    await s.as(aliUser);
+    const t = await s.val(`select fund_today()::text`);
+    const cats = await s.q(`select (x->>'id') id, x->>'name' name from jsonb_array_elements(pf_overview()->'categories') x where x->>'kind' = 'expense'`);
+    const id = (n: string) => cats.find((c: any) => c.name === n)!.id;
+    expect(cats.some((c: any) => c.name === 'قهوة')).toBe(true);
+    expect(cats.some((c: any) => c.name === 'مطاعم')).toBe(true);
+    expect(cats.some((c: any) => c.name === 'مطاعم ومقاهي')).toBe(false);
+    // an SMS from «الوادي» arrives guessed as restaurant; the member corrects it to coffee and teaches the rule
+    const a = await s.val(`select pf_add_tx('expense', 18, $1, $2::date, 'AL WADI 0231', 'sms')`, [id('مطاعم'), t]);
+    const b = await s.val(`select pf_add_tx('expense', 22, $1, $2::date, 'AL WADI 0874', 'sms')`, [id('مطاعم'), t]);
+    await s.q(`select pf_update_tx($1, 18, $2, $3::date, 'AL WADI 0231')`, [a, id('قهوة'), t]);
+    expect(Number(await s.val(`select pf_learn_from_tx($1, true)`, [a]))).toBe(1); // the earlier one is re-filed too
+    expect(await s.sysVal(`select category_id::text from pf_transactions where id = $1`, [b])).toBe(id('قهوة'));
+    // next SMS with no category follows the rule — via paste and via the iPhone shortcut
+    const c = await s.val(`select pf_add_tx('expense', 15, null, $1::date, 'AL WADI 1102', 'sms')`, [t]);
+    expect(await s.sysVal(`select category_id::text from pf_transactions where id = $1`, [c])).toBe(id('قهوة'));
+    const key = await s.val(`select pf_capture_token()`);
+    await s.system();
+    const h = await s.val(`select encode(extensions.digest($1::text, 'sha256'), 'hex')`, [key]);
+    const r = await s.val<any>(`select pf_capture($1, 'expense', 12, 'مطاعم', null, 'Al Wadi #55', 'wadi-1')`, [h]);
+    expect(r.category).toBe('قهوة');
+    await s.as(aliUser);
+    const rules = await s.val<any[]>(`select pf_rules()`);
+    expect(rules).toHaveLength(1);
+    expect(rules[0]).toMatchObject({ merchant: 'al wadi', category: 'قهوة' });
+    await s.q(`select pf_forget_rule('expense', 'al wadi')`);
+    expect(await s.val<any[]>(`select pf_rules()`)).toHaveLength(0);
   });
 
   it('stores zakat inputs and reminds on the anniversary', async () => {
