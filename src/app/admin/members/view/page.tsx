@@ -1,13 +1,13 @@
 'use client';
 import { go } from '@/lib/nav';
 import { useState } from 'react';
-import { CalendarPlus, FileText, KeyRound, Pencil, PiggyBank, HandCoins } from 'lucide-react';
+import { CalendarPlus, FileText, KeyRound, Pencil, PiggyBank, HandCoins, ArrowUpFromLine } from 'lucide-react';
 import { rpc, supabase } from '@/lib/supabase';
 import { q, useData, useParam } from '@/lib/hooks';
 import { useAction } from '@/lib/action';
 import { date, sar } from '@/lib/format';
 import { Badge, Button, Card, ErrorBox, Field, Input, KV, Loading, Modal, PageHeader, Select, Stat, Tabs, Textarea } from '@/components/ui';
-import { ContributionModal, DepositModal, ReverseModal } from '@/components/ops';
+import { ContributionModal, DepositModal, ReverseModal, WithdrawModal } from '@/components/ops';
 import { ContributionsTable, DepositLedger, LoansTable, TransactionsTable } from '@/components/member-views';
 import { MemberLoginModal } from '@/components/member-login';
 import { NewLoanModal } from '@/components/new-loan';
@@ -17,6 +17,7 @@ export default function MemberDetails() {
   const [tab, setTab] = useState('contributions');
   const [pay, setPay] = useState<any>(null);
   const [dep, setDep] = useState(false);
+  const [wd, setWd] = useState(false);
   const [edit, setEdit] = useState(false);
   const [pwd, setPwd] = useState(false);
   const [loan, setLoan] = useState(false);
@@ -51,6 +52,7 @@ export default function MemberDetails() {
           <Button variant="secondary" icon={<KeyRound className="size-4" />} onClick={() => setPwd(true)}>{m.user_id ? 'كلمة المرور' : 'إنشاء دخول'}</Button>
           <Button variant="secondary" icon={<FileText className="size-4" />} onClick={() => (go(`/admin/statement/?member=${id}`))}>كشف حساب</Button>
           <Button variant="secondary" icon={<PiggyBank className="size-4" />} onClick={() => setDep(true)} disabled={m.status !== 'active'}>إيداع</Button>
+          <Button variant="secondary" icon={<ArrowUpFromLine className="size-4" />} onClick={() => setWd(true)} disabled={m.status !== 'active'}>سحب</Button>
           <Button variant="secondary" icon={<HandCoins className="size-4" />} onClick={() => setLoan(true)} disabled={m.status !== 'active'}>قرض</Button>
           <Button icon={<CalendarPlus className="size-4" />} onClick={() => setPay({})}>تسجيل اشتراك</Button>
         </>} />
@@ -86,6 +88,7 @@ export default function MemberDetails() {
       <ContributionModal open={!!pay} onClose={() => setPay(null)} onDone={d.reload} memberId={id}
         period={pay?.period} amount={pay?.amount_outstanding ? String(pay.amount_outstanding) : undefined} />
       <DepositModal open={dep} onClose={() => setDep(false)} onDone={d.reload} memberId={id} />
+      <WithdrawModal open={wd} onClose={() => setWd(false)} onDone={d.reload} memberId={id} />
       <ReverseModal tx={rev} onClose={() => setRev(null)} onDone={d.reload} />
       <EditMember open={edit} member={m} onClose={() => setEdit(false)} onDone={d.reload} />
       <NewLoanModal open={loan} memberId={id} onClose={() => setLoan(false)} onDone={lid => go(`/admin/loans/view/?id=${lid}`)} />

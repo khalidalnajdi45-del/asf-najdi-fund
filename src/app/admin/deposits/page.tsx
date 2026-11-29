@@ -1,18 +1,19 @@
 'use client';
 import { go } from '@/lib/nav';
 import { useState } from 'react';
-import { ArrowLeft, Download, Inbox, Plus, Vault } from 'lucide-react';
+import { ArrowLeft, Download, Inbox, Plus, Vault, ArrowUpFromLine } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { q, useData } from '@/lib/hooks';
 import { date, dateTime, sar } from '@/lib/format';
 import { exportXlsx, n2 } from '@/lib/export';
 import { Badge, Button, Card, DataTable, PageHeader, Tabs, Tag } from '@/components/ui';
-import { ConfirmDepositModal, DepositModal } from '@/components/ops';
+import { ConfirmDepositModal, DepositModal, WithdrawModal } from '@/components/ops';
 import { Avatar, Band, BandStat, FlowBars, lastMonths, SegBar } from '@/components/admin-viz';
 
 export default function DepositsPage() {
   const [tab, setTab] = useState('requests');
   const [rec, setRec] = useState(false);
+  const [wd, setWd] = useState(false);
   const [review, setReview] = useState<any>(null);
   const sb = supabase();
   const d = useData<any>(async () => {
@@ -51,6 +52,7 @@ export default function DepositsPage() {
       <PageHeader title="الودائع الاختيارية" subtitle="إيداعات الأعضاء الإضافية — التزام على الصندوق، وليست دخلاً"
         actions={<>
           <Button variant="secondary" icon={<Download className="size-4" />} onClick={exportAll}>Excel</Button>
+          <Button variant="secondary" icon={<ArrowUpFromLine className="size-4" />} onClick={() => setWd(true)}>سحب لعضو</Button>
           <Button icon={<Plus className="size-4" />} onClick={() => setRec(true)}>تسجيل إيداع</Button>
         </>} />
       <Band>
@@ -112,6 +114,7 @@ export default function DepositsPage() {
         ]} />}
       </Card>
       <DepositModal open={rec} onClose={() => setRec(false)} onDone={d.reload} />
+      <WithdrawModal open={wd} onClose={() => setWd(false)} onDone={d.reload} />
       <ConfirmDepositModal deposit={review} onClose={() => setReview(null)} onDone={d.reload} />
     </>
   );

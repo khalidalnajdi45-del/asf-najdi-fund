@@ -13,6 +13,8 @@ import { toRoute } from '@/components/account-pages';
 import { GreetingBand } from '@/components/welcome';
 import { NextEventStrip } from '@/components/events';
 import { PushPrompt } from '@/components/push-settings';
+import { DuesCard } from '@/components/dues-card';
+import { RequestTracker, depositTrack, loanTrack, withdrawalTrack } from '@/components/flow';
 
 export default function MemberDashboard() {
   const { data: d, error, loading } = useData<any>(() => rpc('member_dashboard', { p_member: null }));
@@ -26,6 +28,7 @@ export default function MemberDashboard() {
   return (
     <>
       <GreetingBand subtitle={<span className="num">رقم العضوية {d.member.member_no}</span>} />
+      <DuesCard />
       <PushPrompt />
       <div className="no-print -mt-2 mb-4 flex flex-wrap justify-end gap-2">
         <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => go('/member/deposits/new/')}>طلب إيداع</Button>
@@ -33,7 +36,6 @@ export default function MemberDashboard() {
       </div>
 
       <NextEventStrip href="/member/events/" />
-      {Number(b.contributions_overdue) > 0 && <div className="mb-4"><ErrorBox>عليك اشتراكات متأخرة بقيمة {sar(b.contributions_overdue)} ({b.contributions_overdue_months} شهر). يرجى التواصل مع مدير الصندوق للسداد.</ErrorBox></div>}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2"><MemberCalendar /></div>
@@ -62,10 +64,10 @@ export default function MemberDashboard() {
         </Card>
         <div className="space-y-4">
           <Card title="طلبات قيد المعالجة" actions={pendingCount ? <Tag tone="amber">{pendingCount}</Tag> : undefined}>
-            {pendingCount === 0 ? <p className="text-sm text-muted">لا توجد طلبات معلقة</p> : <ul className="space-y-2 text-sm">
-              {d.pending.deposits.map((x: any) => <li key={x.id} className="flex justify-between"><span>طلب إيداع</span><span className="num">{sar(x.amount)}</span></li>)}
-              {d.pending.withdrawals.map((x: any) => <li key={x.id} className="flex justify-between"><span>طلب سحب <Badge status={x.status} /></span><span className="num">{sar(x.amount)}</span></li>)}
-              {d.pending.loans.map((x: any) => <li key={x.id} className="flex justify-between"><a href={`/member/loans/view/?id=${x.id}`} className="hover:text-brand-600">قرض <Badge status={x.status} /></a><span className="num">{sar(x.amount)}</span></li>)}
+            {pendingCount === 0 ? <p className="text-sm text-muted">ما عندك طلبات معلقة — أي طلب ترسله تتابع مراحله من هنا.</p> : <ul className="space-y-4 text-sm">
+              {d.pending.deposits.map((x: any) => <li key={x.id}><div className="mb-2 flex justify-between"><a href="/member/deposits/" className="font-medium hover:text-brand-600">طلب إيداع</a><span className="num">{sar(x.amount)}</span></div><RequestTracker compact t={depositTrack({ status: x.status ?? 'requested' })} /></li>)}
+              {d.pending.withdrawals.map((x: any) => <li key={x.id}><div className="mb-2 flex justify-between"><a href="/member/deposits/" className="font-medium hover:text-brand-600">طلب سحب</a><span className="num">{sar(x.amount)}</span></div><RequestTracker compact t={withdrawalTrack({ status: x.status })} /></li>)}
+              {d.pending.loans.map((x: any) => <li key={x.id}><div className="mb-2 flex justify-between"><a href={`/member/loans/view/?id=${x.id}`} className="font-medium hover:text-brand-600">طلب قرض</a><span className="num">{sar(x.amount)}</span></div><RequestTracker compact t={loanTrack({ status: x.status })} /></li>)}
             </ul>}
           </Card>
           <Card title="الإشعارات" pad={false} actions={<a href="/member/notifications/" className="text-xs text-brand-600 hover:underline">{d.unread_count > 0 ? `${d.unread_count} جديد` : 'الكل'}</a>}>

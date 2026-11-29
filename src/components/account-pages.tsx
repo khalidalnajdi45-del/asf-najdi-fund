@@ -1,4 +1,7 @@
 'use client';
+import clsx from 'clsx';
+import { Moon, Sun, MonitorSmartphone } from 'lucide-react';
+import { getTheme, setTheme, type Theme } from '@/lib/theme';
 import { isLoginAlias, loginName } from '@/lib/format';
 import { go } from '@/lib/nav';
 import { useEffect, useState } from 'react';
@@ -113,6 +116,7 @@ export function ProfilePage() {
         </Card>
         <PushCard />
         <MfaCard />
+        <ThemeCard />
         <Card title="عرض الأرقام">
           <label className="flex items-center gap-3 text-sm">
             <input type="checkbox" className="size-4 accent-brand-600" checked={arab} onChange={e => toggleDigits(e.target.checked)} />
@@ -178,4 +182,16 @@ export function toRoute(link: string) {
   const [path, query] = link.split('?');
   const p = path.endsWith('/') ? path : `${path}/`;
   return query ? `${p}?${query}` : p;
+}
+
+function ThemeCard() {
+  const [t, setT] = useState<Theme>(getTheme());
+  const pick = (x: Theme) => { setT(x); setTheme(x); };
+  return <Card title="المظهر">
+    <div className="grid grid-cols-3 gap-2 text-sm">
+      {([['light', 'فاتح', Sun], ['dark', 'ليلي', Moon], ['system', 'حسب الجهاز', MonitorSmartphone]] as const).map(([k, l, I]) =>
+        <button key={k} onClick={() => pick(k)} className={clsx('flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border', t === k ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-line text-muted')}>
+          <I className="size-5" />{l}</button>)}
+    </div>
+  </Card>;
 }

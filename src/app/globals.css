@@ -36,6 +36,48 @@
 }
 
 html { background: var(--color-canvas); color: var(--color-ink); }
+/* ---------- dark mode: same identity, night plum surfaces (opt-in from «حسابي», or follows the device) ---------- */
+@custom-variant dark (&:where(.dark, .dark *));
+html.dark {
+  color-scheme: dark;
+  --color-canvas: #140c18;
+  --color-surface: #1f1525;
+  --color-line: #33263b;
+  --color-line-strong: #46364f;
+  --color-ink: #f2ebf3;
+  --color-ink-2: #d8cddd;
+  --color-muted: #a597ac;
+  --color-brand-50: #2a1d31;
+  --color-brand-100: #3a2944;
+  --color-brand-200: #8f76a0;
+  --color-brand-500: #b392c6;
+  --color-brand-600: #8d62a6;
+  --color-brand-700: #c4a6d6;
+  --color-brand-800: #ddc9e8;
+  --color-brand-900: #2a1733;
+  --color-gold-100: #3a2e1c;
+  --color-gold-300: #d6bc8c;
+  --color-gold-500: #c9a46b;
+  --color-gold-700: #e0c592;
+  --color-pos: #8cc3a2;
+  --color-neg: #e8a084;
+}
+html.dark .bg-white { background-color: var(--color-surface); }
+html.dark .bg-\[\#f8ece6\], html.dark .bg-\[\#fbf1ec\] { background-color: #3a211b; }
+html.dark .bg-\[\#eef6f0\], html.dark .bg-\[\#eaf3ec\], html.dark .bg-\[\#eef3ef\], html.dark .bg-\[\#e8f5ee\] { background-color: #18291f; }
+html.dark .bg-\[\#f1ece4\], html.dark .bg-\[\#eef1f6\] { background-color: var(--color-brand-50); }
+html.dark .text-\[\#7f4630\], html.dark .text-\[\#8c4f37\] { color: #f0b59c; }
+html.dark .text-\[\#5e5660\], html.dark .text-\[\#3f4f6b\], html.dark .text-\[\#3c5649\] { color: var(--color-ink-2); }
+html.dark .border-\[\#e8c9bb\], html.dark .ring-\[\#e8c9bb\], html.dark .ring-\[\#ccd5e3\], html.dark .ring-\[\#c9d8cf\] { --tw-ring-color: var(--color-line-strong); border-color: var(--color-line-strong); }
+html.dark .bg-brand-600.text-white:hover { background-color: #7a5293; }
+html.dark img[src*="mark-plum"] { opacity: .35; }
+
+/* ---------- touch: every icon-only control gets a ≥44px hit area without changing its look ---------- */
+@media (pointer: coarse) {
+  :where(button, a)[aria-label]:not([class*="absolute"]):not([class*="fixed"]):not([class*="sticky"]) { position: relative; }
+  :where(button, a)[aria-label]::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+}
+
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: 0; }
 body { font-family: var(--font-sans); font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
 
@@ -146,10 +188,16 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
   .asf-glow, .asf-mark, .asf-greet, .asf-name, .asf-rule, .asf-phrase, .asf-hint, .asf-splash > div { animation-duration: .01s !important; animation-delay: 0s !important; }
 }
 
+/* skeleton loading */
+.sk { background: linear-gradient(100deg, var(--color-line) 30%, var(--color-canvas) 50%, var(--color-line) 70%); background-size: 300% 100%; animation: sk 1.3s ease-in-out infinite; opacity: .7; }
+@keyframes sk { from { background-position: 100% 0 } to { background-position: 0 0 } }
+
 /* ---------- ASF motion graphics (welcome + exceptional announcements) — light, fund identity ---------- */
 .mg-stage { position: fixed; inset: 0; z-index: 100; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at 50% 42%, #FBF8F2 0%, #F4EEE3 55%, #E6DCCB 100%); color: #2A1733; text-align: center;
   padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); animation: mg-fade .45s ease-out both; }
+.mg-stage { --color-brand-200: #cdb8d6; --color-brand-600: #4a2a5a; --color-brand-700: #3d2249; --color-brand-800: #321c3c; --color-brand-900: #2a1733;
+  --color-gold-300: #d6bc8c; --color-gold-500: #b8925a; --color-gold-700: #8a6a3c; --color-surface: #fffdf9; --color-ink: #231c26; }
 .mg-blobs { position: absolute; inset: -10%; filter: blur(60px); pointer-events: none; }
 .mg-blob { position: absolute; border-radius: 9999px; width: 62vmax; height: 62vmax; opacity: .9; }
 .mg-blob.b1 { left: 2%; top: 8%; background: radial-gradient(circle, #D9C1EA 0%, rgba(217,193,234,0) 68%); animation: mg-drift1 9s ease-in-out infinite alternate; }

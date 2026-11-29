@@ -5,13 +5,14 @@ import { q, useData } from '@/lib/hooks';
 import { useAction } from '@/lib/action';
 import { date, dateTime, sar, today } from '@/lib/format';
 import { Badge, Button, Card, DataTable, ErrorBox, Field, Input, Modal, Notice, PageHeader, Tabs } from '@/components/ui';
-import { ReasonModal } from '@/components/ops';
+import { ReasonModal, WithdrawModal } from '@/components/ops';
 import clsx from 'clsx';
 import { Banknote, CheckCircle2, Clock3, ShieldAlert } from 'lucide-react';
 import { Avatar, Band, BandStat, Ring } from '@/components/admin-viz';
 
 export default function WithdrawalsPage() {
   const [tab, setTab] = useState('open');
+  const [wdNew, setWdNew] = useState(false);
   const [approve, setApprove] = useState<any>(null);
   const [reject, setReject] = useState<any>(null);
   const [pay, setPay] = useState<any>(null);
@@ -61,7 +62,9 @@ export default function WithdrawalsPage() {
 
   return (
     <>
-      <PageHeader title="طلبات سحب الودائع" subtitle="مسار الطلب: اعتماد ← صرف فعلي — لا ينخفض رصيد العضو إلا عند الصرف" />
+      <PageHeader title="طلبات سحب الودائع" subtitle="مسار الطلب: اعتماد ← صرف فعلي — لا ينخفض رصيد العضو إلا عند الصرف"
+        actions={<Button icon={<Banknote className="size-4" />} onClick={() => setWdNew(true)}>سحب لعضو</Button>} />
+      <WithdrawModal open={wdNew} onClose={() => setWdNew(false)} onDone={() => { d.reload(); liq.reload(); }} />
       <Band>
         <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
           <Ring pct={cover} size={120} stroke={11} color={cover >= 100 ? '#9fd3b4' : '#f0b59c'} track="rgba(255,255,255,0.12)">

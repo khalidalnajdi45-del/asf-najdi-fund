@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import clsx from 'clsx';
-import { Printer , FileDown } from 'lucide-react';
+import { Printer, FileDown, FileText } from 'lucide-react';
 import { rpc, supabase } from '@/lib/supabase';
 import { q, useData, useParam } from '@/lib/hooks';
 import { go } from '@/lib/nav';
@@ -27,7 +27,7 @@ export default function MemberReports() {
       <PageHeader title="تقاريري الشهرية" subtitle="ملخص حسابك يصدر أول كل شهر — اشتراكات، ودائع، قروض"
         actions={current && <Button variant="secondary" icon={<FileDown className="size-4" />} onClick={() => printPdf(`تقرير-${current.report.period_label}`)}>تنزيل PDF</Button>} />
       <ErrorBox>{list.error}</ErrorBox>
-      {!rows.length ? <Card><Empty>لم يصدر لك تقرير بعد — يصدر التقرير أول كل شهر</Empty></Card> : (
+      {!rows.length ? <Card><Empty icon={<FileText />} title="ما صدر لك تقرير للحين">يصدر تقرير حسابك تلقائياً أول كل شهر: اشتراكاتك وودائعك وقروضك في ملخص واحد تقدر تنزله PDF.</Empty></Card> : (
         <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
           <nav className="no-print flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible" aria-label="الأشهر">
             {rows.map(r => (

@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { Loading } from './ui';
 import { WelcomeSplash } from './welcome';
 import { AnnouncementGate } from './announcement';
+import { watchSystemTheme } from '@/lib/theme';
 import { NajdFab } from './advisor';
 
 type NavItem = { href: string; label: string; icon: ReactNode; group?: string };
@@ -108,6 +109,7 @@ export function AppShell({ role, children }: { role: 'manager' | 'member'; child
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState('');
   const unread = useUnread(profile?.id);
+  useEffect(() => { watchSystemTheme(); }, []);
   const nav = role === 'manager' ? managerNav : memberNav.filter(n => n.href !== '/member/advisor/' || fund?.ai_members_enabled);
 
   useEffect(() => { const f = () => { setPath(currentPath()); setOpen(false); }; f(); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);

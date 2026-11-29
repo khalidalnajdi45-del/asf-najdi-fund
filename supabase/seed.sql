@@ -267,3 +267,7 @@ insert into public.announcements(style, badge, title, body, highlight, cta_label
 select 'celebration', 'خبر يفرح', 'أرباح الصندوق لهذا العام', 'الحمد لله، حققت استثمارات الصندوق عائداً طيباً هذا العام، وبتنعكس على أرصدة الأعضاء بعد الإقفال السنوي.',
        '+8.4%', 'شوف استثمارات الصندوق', '/member/investments/', id
   from public.app_users where role = 'manager' limit 1;
+
+-- a member reported a bank transfer («سدّدت») — shows in the manager's «اللي يحتاجك اليوم»
+insert into public.payment_notices(member_id, amount, paid_on, note)
+select id, 500, public.fund_today() - 1, 'تحويل من الراجحي' from public.members where member_no = 'M-1007';

@@ -12,7 +12,7 @@ import { ReportView, docToSheets, type Cell, type Doc, type Section } from '@/co
 import { buildFinancialStatements } from '@/lib/fin-statements';
 import { categoryLabel, useSettings, type Settings } from '@/lib/settings';
 import { useAuth } from '@/lib/auth';
-import { Button, Card, ErrorBox, Field, Input, Loading, PageHeader, Select } from '@/components/ui';
+import { Button, Card, ErrorBox, Field, Input, Loading, PageHeader, Spinner, Select } from '@/components/ui';
 import { MemberSelect } from '@/components/ops';
 
 type Params = { from: string; to: string; asOf: string; year: number; month: string };
@@ -94,7 +94,7 @@ export default function ReportsPage() {
           </div>
           {key === 'statement' && <Card><p className="text-sm text-muted">اختر العضو لعرض كشف حسابه الكامل (الاشتراكات، الودائع، القروض، والعمليات) مع إمكانية التصدير والطباعة.</p></Card>}
           <ErrorBox>{error}</ErrorBox>
-          {busy && !doc && <Loading />}
+          {busy && !doc && <Spinner />}
           {doc && key !== 'statement' && <ReportView doc={doc} fundName={fund?.fund_name ?? ''} />}
         </div>
       </div>

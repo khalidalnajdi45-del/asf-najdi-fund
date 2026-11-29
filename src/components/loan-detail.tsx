@@ -10,6 +10,7 @@ import { PrintBrand } from './report-doc';
 import { exportXlsx, n2, printPdf } from '@/lib/export';
 import { useSettings } from '@/lib/settings';
 import { Badge, Button, Card, DataTable, ErrorBox, Field, Input, KV, Loading, Modal, MoneyInput, Notice, PageHeader, Select, Stat, Tag, Textarea, isMoney } from './ui';
+import { RequestTracker, loanTrack } from './flow';
 import { ReasonModal, RepaymentModal, ReverseModal } from './ops';
 import { RescheduleModal, ReschedulePanel } from './loan-schedule';
 import { CalendarClock } from 'lucide-react';
@@ -82,7 +83,8 @@ export function LoanDetail({ admin }: { admin: boolean }) {
             tone={Number(l.overdue_amount) > 0 ? 'neg' : 'neutral'} />
         </div>
       ) : (
-        <Notice>{l.status === 'pending' ? 'الطلب قيد المراجعة من مدير الصندوق.' : l.status === 'approved' ? 'تم اعتماد القرض وهو بانتظار الصرف — لم يُصرف أي مبلغ بعد.' : `حالة الطلب: ${statusLabels[l.status]?.[0]}`}</Notice>
+        <><Card className="mb-3"><RequestTracker t={loanTrack(l)} /></Card>
+        <Notice>{l.status === 'pending' ? 'الطلب قيد المراجعة من مدير الصندوق.' : l.status === 'approved' ? 'تم اعتماد القرض وهو بانتظار الصرف — لم يُصرف أي مبلغ بعد.' : `حالة الطلب: ${statusLabels[l.status]?.[0]}`}</Notice></>
       )}
       {d.data.auto?.auto_approved && <div className="mt-3"><Notice>✓ اعتُمد تلقائياً — صافي رصيد العضو كان يغطي القرض ({sar(d.data.auto.auto_check?.net_before)}) وسيولة الصندوق كافية.</Notice></div>}
       {l.status === 'pending' && d.data.auto?.auto_check?.reasons?.length > 0 && <div className="mt-3 rounded-xl border border-gold-300 bg-gold-100/60 p-3 text-sm">

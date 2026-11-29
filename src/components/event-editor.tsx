@@ -6,7 +6,7 @@ import { useData } from '@/lib/hooks';
 import { useAction } from '@/lib/action';
 import { dateTime } from '@/lib/format';
 import { formatEventDate, THEMES, type EventKind } from '@/lib/invitation';
-import { Button, Card, ErrorBox, Field, Input, Loading, Modal, PageHeader, Tag, Textarea } from './ui';
+import { Button, Card, ErrorBox, Field, Input, Loading, Modal, Spinner, PageHeader, Tag, Textarea } from './ui';
 import { InvitationCanvas, isPast, kindLabel, rsvpLabels, ShareBar, ThemePicker, toInvitation, type EventRow } from './events';
 
 export type Draft = {
@@ -107,7 +107,7 @@ export function EventDetail({ e, fundName, onClose, onEdit, onChanged }: { e: Ev
       {e.rsvp_enabled && (
         <div>
           <h4 className="mb-2 text-sm font-semibold">ردود الأعضاء <span className="font-normal text-muted">· الحضور المتوقع <span className="num">{e.expected_attendance}</span></span></h4>
-          {rs.loading && !rs.data ? <Loading /> : !rs.data?.length ? <p className="text-sm text-muted">لم يرد أحد بعد</p> : (
+          {rs.loading && !rs.data ? <Spinner /> : !rs.data?.length ? <p className="text-sm text-muted">لم يرد أحد بعد</p> : (
             <ul className="divide-y divide-line rounded-lg border border-line">
               {rs.data.map(r => (
                 <li key={r.id} className="flex items-center gap-3 px-3 py-2 text-sm">

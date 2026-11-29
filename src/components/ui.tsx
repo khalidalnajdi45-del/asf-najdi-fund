@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react';
 import { statusLabels, type Tone } from '@/lib/labels';
 import { num, sar } from '@/lib/format';
+import { CountUpText } from './count-up';
 
 // ---------------------------------------------------------------- buttons
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -79,7 +80,7 @@ export function Stat({ label, value, hint, tone = 'neutral', icon, emphasize }: 
       </div>
       <div className={clsx('mt-2 text-[17px] font-semibold tracking-tight num sm:text-xl', emphasize && 'text-gold-100',
         !emphasize && tone === 'pos' && 'text-pos', !emphasize && tone === 'neg' && 'text-neg', !emphasize && tone === 'brand' && 'text-brand-700')}>
-        {value}
+        {typeof value === 'string' ? <CountUpText text={value} /> : value}
       </div>
       {hint && <div className={clsx('mt-1 text-xs', emphasize ? 'text-brand-100' : 'text-muted')}>{hint}</div>}
     </div>
@@ -194,7 +195,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
         style={{ paddingBottom: vv?.kb ? 0 : 'env(safe-area-inset-bottom, 0px)' }}>
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <h3 className="text-base font-semibold">{title}</h3>
-          <button onClick={onClose} className="rounded-md p-1 text-muted hover:bg-canvas" aria-label="إغلاق"><X className="size-5" /></button>
+          <button onClick={onClose} className="-m-2 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas" aria-label="إغلاق"><X className="size-5" /></button>
         </header>
         <div className="space-y-4 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && <footer className="flex justify-start gap-2 border-t border-line px-5 py-3.5">{footer}</footer>}
@@ -274,16 +275,29 @@ export function DataTable<T extends Record<string, any>>({ columns, rows, empty 
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/** Empty state that teaches: what this place is for, and the first step. */
+export function Empty({ children, title, icon, action }: { children?: ReactNode; title?: ReactNode; icon?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted">
-      <Inbox className="size-6 text-line-strong" />
-      {children}
+      <span className={clsx('flex items-center justify-center', title ? 'mb-1 size-14 rounded-2xl bg-brand-50 text-brand-600 [&_svg]:size-7' : 'text-line-strong [&_svg]:size-6')}>{icon ?? <Inbox />}</span>
+      {title && <div className="font-display text-base font-semibold text-ink">{title}</div>}
+      {children && <div className="max-w-sm leading-6">{children}</div>}
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
 
+/** Skeleton in the fund's tints while a page loads (instead of a spinner). */
 export function Loading() {
+  return (
+    <div className="space-y-4 py-2" aria-busy="true" aria-label="جاري التحميل">
+      <div className="sk h-28 rounded-2xl" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className="sk h-20 rounded-xl" style={{ animationDelay: `${i * 80}ms` }} />)}</div>
+      <div className="sk h-56 rounded-2xl" style={{ animationDelay: '200ms' }} />
+    </div>
+  );
+}
+export function Spinner() {
   return <div className="flex items-center justify-center py-16 text-muted"><Loader2 className="size-5 animate-spin" /></div>;
 }
 

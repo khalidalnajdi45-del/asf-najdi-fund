@@ -1,13 +1,14 @@
 'use client';
 import clsx from 'clsx';
 import { useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Clock, Gift, Plus } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Clock, Gift, PiggyBank, Plus } from 'lucide-react';
 import { go } from '@/lib/nav';
 import { rpc, supabase } from '@/lib/supabase';
 import { q, useData } from '@/lib/hooks';
 import { date, dateTime, num, sar } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
+import { RequestTracker, depositTrack, withdrawalTrack } from '@/components/flow';
 import { Hero, Sparkline } from '@/components/member-hero';
 
 const monthKey = (d: string) => String(d).slice(0, 7);
@@ -64,17 +65,19 @@ export default function MyDeposits() {
       <ErrorBox>{err}</ErrorBox>
       {requests.length > 0 && <div className="mb-5 space-y-2">
         {requests.map((r: any) => (
-          <div key={r.kind + r.id} className="flex items-center justify-between gap-3 rounded-xl border border-gold-300 bg-gold-100/60 px-4 py-3">
-            <span className="flex items-center gap-3"><Clock className="size-5 text-gold-700" />
-              <span><span className="font-medium">طلب {r.kind === 'deposit' ? 'إيداع' : 'سحب'} <span className="num-cell">{sar(r.amount)}</span></span>
-                <span className="block text-xs text-muted">{dateTime(r.requested_at)}</span></span></span>
-            <span className="flex items-center gap-3"><Badge status={r.status} />
-              {(r.status === 'requested' || r.status === 'pending') && <button className="text-xs text-neg hover:underline" onClick={() => cancel(r)}>إلغاء</button>}</span>
+          <div key={r.kind + r.id} className="rounded-xl border border-gold-300 bg-gold-100/60 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-3"><Clock className="size-5 text-gold-700" />
+                <span><span className="font-medium">طلب {r.kind === 'deposit' ? 'إيداع' : 'سحب'} <span className="num-cell">{sar(r.amount)}</span></span>
+                  <span className="block text-xs text-muted">{dateTime(r.requested_at)}</span></span></span>
+              {(r.status === 'requested' || r.status === 'pending') && <button className="min-h-9 px-2 text-xs text-neg hover:underline" onClick={() => cancel(r)}>إلغاء</button>}
+            </div>
+            <div className="mt-3"><RequestTracker compact t={r.kind === 'deposit' ? depositTrack(r) : withdrawalTrack(r)} /></div>
           </div>
         ))}
       </div>}
 
-      {!withBal.length ? <Card><Empty>ما عندك ودائع للحين — تقدر تطلب إيداع من الزر فوق</Empty></Card> :
+      {!withBal.length ? <Card><Empty icon={<PiggyBank />} title="ما عندك ودائع للحين" action={<Button onClick={() => go('/member/deposits/new/')}>طلب إيداع</Button>}>الوديعة مبلغ اختياري تضيفه للصندوق فوق اشتراكك، ويبقى رصيدك وتقدر تطلب سحبه متى احتجت.</Empty></Card> :
         <div className="space-y-5">
           {Object.entries(groups).map(([k, items]) => (
             <section key={k}>

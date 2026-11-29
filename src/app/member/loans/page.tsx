@@ -1,4 +1,5 @@
 'use client';
+import { RequestTracker, loanTrack } from '@/components/flow';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { go } from '@/lib/nav';
@@ -64,16 +65,19 @@ export default function MyLoans() {
 
       {pending.length > 0 && <div className="mb-5 space-y-3">
         {pending.map(r => (
-          <button key={r.id} onClick={() => go(`/member/loans/view/?id=${r.id}`)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-gold-300 bg-gold-100/60 px-4 py-3 text-start">
-            <span className="flex items-center gap-3"><CalendarClock className="size-5 text-gold-700" />
-              <span><span className="font-medium">طلب قرض {sar(r.approved_amount ?? r.requested_amount)}</span>
-                <span className="block text-xs text-muted">{statusLabels[r.status]?.[0]} · {date(r.request_date)}</span></span></span>
-            <ChevronLeft className="size-4 text-muted" />
+          <button key={r.id} onClick={() => go(`/member/loans/view/?id=${r.id}`)} className="block w-full rounded-xl border border-gold-300 bg-gold-100/60 px-4 py-3 text-start">
+            <span className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-3"><CalendarClock className="size-5 text-gold-700" />
+                <span><span className="font-medium">طلب قرض {sar(r.approved_amount ?? r.requested_amount)}</span>
+                  <span className="block text-xs text-muted">{statusLabels[r.status]?.[0]} · {date(r.request_date)}</span></span></span>
+              <ChevronLeft className="size-4 text-muted" />
+            </span>
+            <span className="mt-3 block"><RequestTracker compact t={loanTrack(r)} /></span>
           </button>
         ))}
       </div>}
 
-      {live.length === 0 && pending.length === 0 && <Card><Empty>ما عليك قروض حالياً 🌿</Empty></Card>}
+      {live.length === 0 && pending.length === 0 && <Card><Empty icon={<HandCoins />} title="ما عليك قروض حالياً" action={<Button icon={<HandCoins className="size-4" />} onClick={() => go('/member/loans/new/')}>اطلب قرض</Button>}>من هنا تطلب قرض من الصندوق وتختار طريقة سداده، وتتابع أقساطك وتطلب إعادة جدولة إذا احتجت.</Empty></Card>}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {live.map(r => <LoanCard key={r.id} r={r} />)}

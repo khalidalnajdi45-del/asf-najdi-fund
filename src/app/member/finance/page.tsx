@@ -1,6 +1,6 @@
 'use client';
 import clsx from 'clsx';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Brain, Pencil, ChevronLeft, ChevronRight, ClipboardPaste, Flag, Landmark, Lock, MessageSquareText, Pause, Play, Plus, Repeat, Settings2, Smartphone, Sparkles, Target, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { CommitmentModal, Commitments, Forecast, SettingsModal, ShortcutModal, ZakatCard, ZakatModal, type Ov2 } from './extras';
 import { rpc } from '@/lib/supabase';
@@ -8,7 +8,7 @@ import { useData } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import { date, num, sar, today } from '@/lib/format';
 import { merchantKey, parseMany, type ParsedSms } from '@/lib/bank-sms';
-import { Button, Card, ErrorBox, Field, Input, Loading, Modal, MoneyInput, PageHeader, Select, isMoney, useToast } from '@/components/ui';
+import { Button, Card, ErrorBox, Field, Input, Loading, Modal, Spinner, MoneyInput, PageHeader, Select, isMoney, useToast } from '@/components/ui';
 
 type Cat = { id: string; kind: 'income' | 'expense'; name: string; color: string };
 type Tx = { id: string; kind: 'income' | 'expense'; amount: string; category_id: string | null; category: string | null; color: string | null; note: string | null; date: string; source: string };
@@ -35,6 +35,8 @@ export default function MyFinance() {
   const d = useData<Ov>(() => rpc<Ov>('pf_overview', { p_month: month }), [month]);
   const [modal, setModal] = useState<null | 'tx' | 'sms' | 'budget' | 'goal' | 'rec' | 'settings' | 'commit' | 'zakat' | 'shortcut' | 'rules'>(null);
   const [edit, setEdit] = useState<Tx | null>(null);
+  const [tab, setTab] = useState<'summary' | 'tx' | 'plans'>('summary');
+  const on = (k: typeof tab) => clsx(tab !== k && 'hidden lg:block');
   const [txKind, setTxKind] = useState<'income' | 'expense'>('expense');
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); if (ok) toast.ok(ok); d.reload(); } catch (e: any) { toast.err(e.message); }
@@ -82,31 +84,39 @@ export default function MyFinance() {
         </div>
       </div>
 
-      {isCur && <Forecast o={o} />}
+      {/* phones: three tabs instead of one long page */}
+      <div className="sticky top-0 z-10 -mx-4 mb-4 bg-canvas/95 px-4 py-2 backdrop-blur lg:hidden">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1 text-sm shadow-sm ring-1 ring-line">
+          {([['summary', 'ملخص'], ['tx', `عملياتي (${o.transactions.length})`], ['plans', 'التزاماتي وأهدافي']] as const).map(([k, l]) =>
+            <button key={k} onClick={() => setTab(k)} className={clsx('min-h-10 rounded-lg px-1 font-medium', tab === k ? 'bg-brand-600 text-white' : 'text-muted')}>{l}</button>)}
+        </div>
+      </div>
 
-      {o.fund_due && fundDue > 0 && isCur && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold-300 bg-gold-100/50 px-4 py-3 text-sm">
+      {isCur && <div className={on('summary')}><Forecast o={o} /></div>}
+
+      {o.fund_due && fundDue > 0 && isCur && <div className={clsx(on('summary'), 'mb-5')}><div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-gold-300 bg-gold-100/50 px-4 py-3 text-sm">
         <span className="flex items-center gap-2"><Wallet className="size-4 text-gold-700" />التزاماتك للصندوق هذا الشهر
           <b className="num-cell">{sar(fundDue)}</b>
           <span className="text-xs text-muted">(اشتراك {sar(o.fund_due.contribution)} · أقساط {sar(o.fund_due.installments)})</span></span>
         <button className="text-xs font-medium text-brand-700 hover:underline" onClick={() => run(() => rpc('pf_add_tx', { p_kind: 'expense', p_amount: String(fundDue), p_category: fundCat?.id ?? null, p_date: today(), p_note: 'اشتراك وأقساط الصندوق' }), 'سُجلت كمصروف')}>سجّلها كمصروف</button>
-      </div>}
+      </div></div>}
 
       <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3" title="المصاريف حسب التصنيف" actions={<button onClick={() => setModal('budget')} className="text-xs text-brand-600 hover:underline">الميزانيات</button>}>
+        <Card className={clsx('lg:col-span-3', on('summary'))} title="المصاريف حسب التصنيف" actions={<button onClick={() => setModal('budget')} className="text-xs text-brand-600 hover:underline">الميزانيات</button>}>
           <Spending rows={o.by_category} total={exp} onBudget={() => setModal('budget')} />
         </Card>
-        <Card className="lg:col-span-2" title="أهدافي" actions={<button onClick={() => setModal('goal')} className="flex items-center gap-1 text-xs text-brand-600 hover:underline"><Plus className="size-3.5" />هدف</button>}>
+        <Card className={clsx('lg:col-span-2', on('plans'))} title="أهدافي" actions={<button onClick={() => setModal('goal')} className="flex items-center gap-1 text-xs text-brand-600 hover:underline"><Plus className="size-3.5" />هدف</button>}>
           <Goals goals={o.goals} run={run} />
         </Card>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3" pad={false} title={`عمليات ${calendar ? mLabel(cy.start) : cycleMonth(cy.start)}`} actions={<span className="flex gap-3 text-xs">
+        <Card className={clsx('lg:col-span-3', on('tx'))} pad={false} title={`عمليات ${calendar ? mLabel(cy.start) : cycleMonth(cy.start)}`} actions={<span className="flex gap-3 text-xs">
           <button onClick={() => { setTxKind('income'); setModal('tx'); }} className="text-brand-600 hover:underline">+ دخل</button>
           <button onClick={() => { setTxKind('expense'); setModal('tx'); }} className="text-brand-600 hover:underline">+ مصروف</button></span>}>
           <TxList rows={o.transactions} onEdit={setEdit} onDelete={id => run(() => rpc('pf_delete_tx', { p_id: id }), 'حُذفت')} />
         </Card>
-        <div className="space-y-4 lg:col-span-2">
+        <div className={clsx('space-y-4 lg:col-span-2', on('plans'))}>
           <Card title="التزاماتي الشهرية" actions={<button onClick={() => setModal('commit')} className="flex items-center gap-1 text-xs text-brand-600 hover:underline"><Plus className="size-3.5" />التزام</button>}>
             <Commitments o={o} run={run} />
           </Card>
@@ -223,17 +233,18 @@ function TxList({ rows, onDelete, onEdit }: { rows: Tx[]; onDelete: (id: string)
   if (!rows.length) return <div className="py-10 text-center text-sm text-muted">لا توجد عمليات في هذا الشهر.<br /><span className="text-xs">جرّب «الصق رسالة البنك» — ننسخ رسائل الشراء ونسجلها دفعة وحدة.</span></div>;
   return (
     <div className="divide-y divide-line">
+      <p className="px-4 py-2 text-[11px] text-muted sm:hidden">اسحب العملية لليسار للتعديل، ولليمين للحذف</p>
       {groups.map(([day, list]) => <div key={day}>
         <div className="bg-canvas/60 px-4 py-1.5 text-[11px] text-muted num-cell">{date(day)}</div>
-        <ul>{list.map(t => <li key={t.id} className="group flex items-center gap-3 px-4 py-2.5 text-sm">
+        <ul>{list.map(t => <SwipeRow key={t.id} onEdit={() => onEdit(t)} onDelete={() => onDelete(t.id)}><div className="group flex items-center gap-3 bg-surface px-4 py-2.5 text-sm">
           <span className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg', t.kind === 'income' ? 'bg-brand-50 text-brand-700' : 'bg-canvas')} style={t.kind === 'expense' && t.color ? { color: t.color } : undefined}>
             {t.kind === 'income' ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}</span>
           <button type="button" onClick={() => onEdit(t)} className="min-w-0 flex-1 text-start"><span className="block truncate font-medium">{t.note || t.category || (t.kind === 'income' ? 'دخل' : 'مصروف')}</span>
             <span className="flex items-center gap-1.5 text-xs text-muted"><span className={clsx(!t.category && 'text-gold-700 underline decoration-dotted')}>{t.category ?? 'بدون تصنيف — اضغط للتصنيف'}</span><Pencil className="size-3 opacity-50" />
               {t.source === 'sms' && <MessageSquareText className="size-3" aria-label="من رسالة البنك" />}{t.source === 'recurring' && <Repeat className="size-3" aria-label="متكرر" />}</span></button>
           <span className={clsx('font-semibold num-cell', t.kind === 'income' ? 'text-pos' : '')}>{t.kind === 'income' ? '+' : '−'}{sar(t.amount)}</span>
-          <button onClick={() => onDelete(t.id)} className="text-muted opacity-40 hover:text-neg group-hover:opacity-100" aria-label="حذف"><Trash2 className="size-4" /></button>
-        </li>)}</ul>
+          <button onClick={() => onDelete(t.id)} className="hidden text-muted opacity-40 hover:text-neg group-hover:opacity-100 sm:block" aria-label="حذف"><Trash2 className="size-4" /></button>
+        </div></SwipeRow>)}</ul>
       </div>)}
     </div>
   );
@@ -445,11 +456,41 @@ function RulesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const forget = async (r: Rule) => { try { await rpc('pf_forget_rule', { p_kind: r.kind, p_merchant: r.merchant }); d.reload(); toast.ok('حُذفت القاعدة'); } catch (e: any) { toast.err(e.message); } };
   return <Modal open={open} onClose={onClose} title="التصنيفات المتعلَّمة">
     <p className="text-sm text-muted">كل ما عدّلت تصنيف عملية من رسائل البنك، نتذكره للمتجر نفسه. احذف أي قاعدة ما تبيها.</p>
-    {!d.data ? <Loading /> : !d.data.length ? <div className="rounded-xl border border-dashed border-line py-8 text-center text-sm text-muted">ما فيه قواعد بعد — اضغط على أي عملية وغيّر تصنيفها.</div>
+    {!d.data ? <Spinner /> : !d.data.length ? <div className="rounded-xl border border-dashed border-line py-8 text-center text-sm text-muted">ما فيه قواعد بعد — اضغط على أي عملية وغيّر تصنيفها.</div>
       : <ul className="divide-y divide-line rounded-xl border border-line">{d.data.map(r => <li key={r.kind + r.merchant} className="flex items-center gap-3 px-3 py-2.5 text-sm">
         <span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.label || r.merchant}</span>
           <span className="text-xs text-muted">← {r.category}{r.hits ? ` · طُبّقت ${r.hits} مرة` : ''}</span></span>
         <button onClick={() => forget(r)} className="text-muted hover:text-neg" aria-label="حذف"><Trash2 className="size-4" /></button>
       </li>)}</ul>}
   </Modal>;
+}
+
+/** Touch: swipe left → edit, swipe right → reveal delete. */
+function SwipeRow({ children, onEdit, onDelete }: { children: ReactNode; onEdit: () => void; onDelete: () => void }) {
+  const [dx, setDx] = useState(0), [drag, setDrag] = useState(false), [armed, setArmed] = useState(false);
+  const st = useRef<{ x: number; y: number; lock: boolean | null } | null>(null);
+  const start = (e: React.TouchEvent) => { st.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, lock: null }; setDrag(true); };
+  const move = (e: React.TouchEvent) => {
+    const s0 = st.current; if (!s0) return;
+    const d = e.touches[0].clientX - s0.x, dy = e.touches[0].clientY - s0.y;
+    if (s0.lock === null) { if (Math.abs(d) > 8 && Math.abs(d) > Math.abs(dy)) s0.lock = true; else if (Math.abs(dy) > 8) s0.lock = false; }
+    if (s0.lock) setDx(Math.max(-110, Math.min(110, (armed ? 88 : 0) + d)));
+  };
+  const end = () => {
+    setDrag(false); st.current = null;
+    if (dx < -70) { setDx(0); setArmed(false); onEdit(); }
+    else if (dx > 60) { setDx(88); setArmed(true); }
+    else { setDx(0); setArmed(false); }
+  };
+  return (
+    <li className="relative overflow-hidden">
+      <div className="absolute inset-0 flex items-stretch justify-between" aria-hidden={!armed}>
+        <span className="flex items-center bg-brand-600 px-5 text-xs font-medium text-white" style={{ opacity: dx < -10 ? 1 : 0 }}>تعديل</span>
+        <button onClick={() => { setDx(0); setArmed(false); onDelete(); }} className="flex w-[88px] items-center justify-center gap-1 bg-neg text-xs font-medium text-white"
+          style={{ opacity: dx > 10 ? 1 : 0 }} tabIndex={armed ? 0 : -1}><Trash2 className="size-4" />حذف</button>
+      </div>
+      <div onTouchStart={start} onTouchMove={move} onTouchEnd={end} onClickCapture={e => { if (armed) { e.stopPropagation(); e.preventDefault(); setDx(0); setArmed(false); } }}
+        className={clsx('relative', !drag && 'transition-transform duration-200')} style={{ transform: `translateX(${dx}px)` }}>{children}</div>
+    </li>
+  );
 }

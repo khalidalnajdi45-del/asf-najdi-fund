@@ -1,7 +1,7 @@
 'use client';
 import clsx from 'clsx';
 import { useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, CalendarCheck, Gift, HandCoins, RotateCcw, Search, Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, CalendarCheck, Gift, HandCoins, RotateCcw, Search, Wallet, FileClock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { q, useData } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
@@ -68,7 +68,7 @@ export default function MyTransactions() {
         </label>
       </div>
 
-      {!list.length ? <Card><Empty>لا توجد عمليات</Empty></Card> :
+      {!list.length ? <Card><Empty icon={<FileClock />} title="ما فيه عمليات للحين">هنا تظهر كل حركة على حسابك: اشتراك، قسط، إيداع، سحب — بتاريخها ومبلغها.</Empty></Card> :
         <div className="space-y-5">
           {Object.entries(groups).map(([k, items]) => (
             <section key={k}>

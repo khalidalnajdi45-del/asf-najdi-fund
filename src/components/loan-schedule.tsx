@@ -1,4 +1,5 @@
 'use client';
+import { RequestTracker, rescheduleTrack } from './flow';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { CalendarClock, CalendarRange, Check, Wallet, X } from 'lucide-react';
@@ -125,6 +126,7 @@ export function ReschedulePanel({ loan, admin, onChange }: { loan: any; admin: b
         <div className="flex items-center gap-2 font-semibold text-gold-700"><CalendarClock className="size-4" />طلب إعادة جدولة بانتظار {admin ? 'قرارك' : 'موافقة مدير الصندوق'}</div>
         <p className="mt-1 text-ink-2">{planText(pend)}{pend.note && <> — «{pend.note}»</>}</p>
         <p className="mt-0.5 text-xs text-muted">أُرسل {date(pend.created_at)} · الجدول الحالي ساري حتى القرار</p>
+        {!admin && <div className="mt-3"><RequestTracker compact t={rescheduleTrack(pend)} /></div>}
         {admin ? <div className="mt-3 space-y-2">
           <Input placeholder="ملاحظة للعضو (اختياري)" value={note} onChange={e => setNote(e.target.value)} />
           <div className="flex flex-wrap gap-2">

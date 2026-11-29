@@ -70,6 +70,42 @@ export function DepositModal({ open, onClose, onDone, memberId }: { open: boolea
   );
 }
 
+/** Manager pays a member out of their deposits directly (no member request needed) */
+export function WithdrawModal({ open, onClose, onDone, memberId }: { open: boolean; onClose: () => void; onDone: Done; memberId?: string }) {
+  const a = useAction();
+  const [key, setKey] = useState(newKey);
+  const [f, setF] = useState({ member: memberId ?? '', amount: '', date: today(), reason: '', ref: '' });
+  const [bal, setBal] = useState<number | null>(null);
+  const mid = memberId ?? f.member;
+  useEffect(() => { if (open) { setKey(newKey()); setF(x => ({ ...x, member: memberId ?? x.member, amount: '', reason: '', ref: '', date: today() })); } }, [open, memberId]);
+  useEffect(() => {
+    if (!open || !mid) { setBal(null); return; }
+    supabase().from('v_member_balances').select('deposit_balance').eq('member_id', mid).single().then(({ data }) => setBal(data ? Number(data.deposit_balance) : null));
+  }, [open, mid]);
+  const submit = async () => {
+    const r = await a.run(() => rpc('admin_record_withdrawal', {
+      p_member: mid, p_amount: f.amount, p_date: f.date, p_reason: f.reason || null, p_reference: f.ref || null, p_key: key,
+    }), 'تم صرف السحب وخصمه من ودائع العضو');
+    if (r) { onDone(); onClose(); }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="سحب من ودائع عضو"
+      footer={<><Button onClick={submit} loading={a.busy} disabled={!mid || !isMoney(f.amount) || (bal !== null && Number(f.amount) > bal)}>تسجيل السحب</Button><Button variant="secondary" onClick={onClose}>إلغاء</Button></>}>
+      <Notice>يُصرف المبلغ مباشرة من رصيد ودائع العضو ويُخصم من النقد، ويوصل العضو إشعار. استخدمه إذا طلب العضو السحب بدون التطبيق.</Notice>
+      {!memberId && <Field label="العضو"><MemberSelect value={f.member} onChange={v => setF({ ...f, member: v })} /></Field>}
+      {bal !== null && <div className="flex items-center justify-between rounded-xl bg-canvas px-3 py-2 text-sm"><span className="text-muted">رصيد ودائعه</span>
+        <span className="flex items-center gap-2"><b className="num-cell">{sar(bal)}</b>{bal > 0 && <button className="text-xs text-brand-600 hover:underline" onClick={() => setF({ ...f, amount: bal.toFixed(2) })}>كامل الرصيد</button>}</span></div>}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="المبلغ"><MoneyInput value={f.amount} onChange={v => setF({ ...f, amount: v })} /></Field>
+        <Field label="تاريخ الصرف"><Input type="date" value={f.date} max={today()} onChange={e => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="السبب (اختياري)"><Input value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} /></Field>
+        <Field label="مرجع التحويل"><Input value={f.ref} onChange={e => setF({ ...f, ref: e.target.value })} /></Field>
+      </div>
+      <ErrorBox>{a.error}</ErrorBox>
+    </Modal>
+  );
+}
+
 /** Confirm (or reject) a member-submitted deposit request */
 export function ConfirmDepositModal({ deposit, onClose, onDone }: { deposit: any | null; onClose: () => void; onDone: Done }) {
   const a = useAction();

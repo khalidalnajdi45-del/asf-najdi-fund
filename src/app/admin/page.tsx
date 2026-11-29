@@ -12,6 +12,7 @@ import { categoryLabel, useSettings } from '@/lib/settings';
 import { GreetingBand } from '@/components/welcome';
 import { NextEventStrip } from '@/components/events';
 import { PushPrompt } from '@/components/push-settings';
+import { AdminInbox } from '@/components/admin-inbox';
 
 export default function ManagerDashboard() {
   const { data: d, error, loading } = useData<any>(() => rpc('manager_dashboard'));
@@ -25,6 +26,7 @@ export default function ManagerDashboard() {
     <>
       <GreetingBand subtitle="لوحة مدير الصندوق" />
       <PushPrompt />
+      <AdminInbox />
       <NextEventStrip href="/admin/events/" />
       <PageHeader title="لوحة التحكم" subtitle={`المركز المالي لـ${fund?.fund_name ?? 'الصندوق'} — بالريال السعودي`}
         actions={s && (s.ok

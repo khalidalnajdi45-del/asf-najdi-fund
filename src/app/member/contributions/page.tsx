@@ -70,7 +70,7 @@ export default function MyContributions() {
           : { label: 'الالتزام', value: 'ملتزم ✓', tone: 'pos', sub: streak ? `${streak} شهر متتالي بدون تأخير` : undefined },
       ]} />
 
-      {!rows.length ? <Card><Empty>لا توجد اشتراكات مستحقة بعد</Empty></Card> : <Card
+      {!rows.length ? <Card><Empty icon={<CalendarCheck />} title="ما فيه اشتراكات مستحقة بعد">اشتراكك الشهري يستحق يوم 28 من كل شهر، ويظهر هنا مع حالته (مسدد، متبقي، متأخر).</Empty></Card> : <Card
         title={<span className="flex items-center gap-2"><CalendarCheck className="size-5 text-gold-700" /> تقويم الاشتراكات</span>}
         subtitle={<span className="num-cell">سددت {sar(yrPaid)} من {sar(yrDue)} مستحقة في {year}</span>}
         >
