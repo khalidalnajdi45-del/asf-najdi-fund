@@ -224,6 +224,44 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 @keyframes mg-drift1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(6vmax, 4vmax) scale(1.12); } }
 @keyframes mg-drift2 { from { transform: translate(0, 0) scale(1.05); } to { transform: translate(-7vmax, -3vmax) scale(.95); } }
 @keyframes mg-out { to { opacity: 0; transform: scale(1.04); filter: blur(8px); } }
+/* Night variant (welcome intro): Night Plum, Shurfa texture, Najdi wall, gold */
+.mg-night { background: radial-gradient(ellipse at 50% 40%, #4A2A5A 0%, #2A1733 50%, #1A0D20 100%); color: #F6F1E8; }
+.mg-night .mg-blob { opacity: .22; mix-blend-mode: screen; }
+.mg-night .mg-blob.b3 { opacity: .16; }
+.mg-tex { position: absolute; inset: 0; pointer-events: none; background: url("/brand/shurfa-gold.svg") 0 0 / 84px 56px; opacity: .09;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, transparent 22%, #000 78%); mask-image: radial-gradient(ellipse at 50% 45%, transparent 22%, #000 78%); animation: mg-tex 1.4s ease-out both; }
+@keyframes mg-tex { from { opacity: 0; } to { opacity: .09; } }
+@media (max-width: 639px) { .mg-chip { display: none; } }
+.mg-halo { position: absolute; left: 50%; top: 46%; width: 720px; height: 720px; max-width: 160vw; border-radius: 9999px; pointer-events: none; translate: -50% -50%;
+  background: radial-gradient(circle, rgba(214,188,140,.26) 0%, rgba(184,146,90,.08) 38%, rgba(184,146,90,0) 66%); animation: asf-glow2 5.6s ease-in-out both; }
+@keyframes asf-glow2 { 0% { opacity: 0; scale: .7; } 40% { opacity: 1; } 100% { opacity: .85; scale: 1.05; } }
+.mg-frame { position: absolute; inset: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); border: 1px solid rgba(184,146,90,.28); border-radius: 22px; pointer-events: none;
+  animation: mg-frame 1.2s cubic-bezier(.2,.8,.2,1) .25s both; }
+@keyframes mg-frame { from { opacity: 0; clip-path: inset(50% 50% round 22px); } to { opacity: 1; clip-path: inset(0 0 round 22px); } }
+.mg-wall { position: absolute; left: 0; right: 0; bottom: 0; display: block; animation: mg-band 1s cubic-bezier(.2,.8,.2,1) .2s both; }
+.mg-wall-top { top: 0; bottom: auto; transform: scaleY(-1); opacity: .75; animation-name: mg-wall-top; }
+@keyframes mg-wall-top { from { transform: scaleY(-1) translateY(100%); } to { transform: scaleY(-1); } }
+.mg-gold { background: linear-gradient(100deg, #C9A46B 0%, #F6E7C6 30%, #B8925A 50%, #F6E7C6 70%, #C9A46B 100%); background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: mg-shine 3.4s ease-in-out 1.6s infinite; filter: drop-shadow(0 6px 24px rgba(184,146,90,.25)); }
+@keyframes mg-shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0 0; } }
+.mg-orn { display: flex; align-items: center; gap: 10px; }
+.mg-orn span { display: block; height: 1.5px; width: 64px; background: linear-gradient(90deg, rgba(184,146,90,0), #B8925A); animation: mg-line .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); }
+.mg-orn span:last-child { background: linear-gradient(270deg, rgba(184,146,90,0), #B8925A); }
+.mg-orn i { display: block; width: 9px; height: 9px; rotate: 45deg; background: #D6BC8C; animation: mg-pop .7s cubic-bezier(.2,.9,.25,1.25) both; animation-delay: var(--d, 0ms); }
+@keyframes mg-line { from { width: 0; opacity: 0; } to { width: 64px; opacity: 1; } }
+.mg-chip-night { background: rgba(255,255,255,.06); border: 1px solid rgba(184,146,90,.35); color: #D6BC8C; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 18px 40px rgba(0,0,0,.28); }
+
+/* Monthly dues card — Khuzama lavender with Najdi gold */
+.dues-lav { background: linear-gradient(135deg, #F1E7F7 0%, #F6EFF8 45%, #F6EEDF 100%); border-color: #D9C1EA; position: relative; }
+.dues-lav::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #B8925A, #D6BC8C 40%, #C9A6DC 100%); }
+.dues-lav::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("/brand/shurfa-gold.svg") 0 0 / 84px 56px; opacity: .07;
+  -webkit-mask-image: linear-gradient(270deg, #000, transparent 55%); mask-image: linear-gradient(270deg, #000, transparent 55%); }
+.dues-lav > * { position: relative; z-index: 1; }
+.dues-lav-list { background: rgba(255,255,255,.55); border-color: rgba(107,69,128,.12); }
+.dues-lav-list > li { border-color: rgba(107,69,128,.12) !important; }
+html.dark .dues-lav { background: linear-gradient(135deg, #2E2138 0%, #2A1F33 50%, #2E2618 100%); border-color: #54406a; }
+html.dark .dues-lav-list { background: rgba(255,255,255,.04); border-color: rgba(205,184,214,.12); }
+html.dark .dues-lav-list > li { border-color: rgba(205,184,214,.1) !important; }
 @media (prefers-reduced-motion: reduce) {
   .mg-stage *, .mg-stage { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }
