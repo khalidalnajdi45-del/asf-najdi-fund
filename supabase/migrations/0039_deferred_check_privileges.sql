@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Fix: «غير مصرح بهذه العملية (trg_check_entry_balanced_by_id)».
--- The journal-entry checks are DEFERRED constraint triggers, so on Postgres 15 they run at COMMIT
--- as the calling role (authenticated), after the SECURITY DEFINER API function has returned.
+-- The journal-entry checks are DEFERRED constraint triggers: they run at COMMIT, outside the API function,
+-- and the helper they called needs EXECUTE for the calling role (authenticated).
 -- trg_check_entry_has_lines called a helper that 0006 revoked from authenticated → every
 -- posting from the app failed at commit. The check is now inlined (no function call needed),
 -- and both trigger functions run as their owner.
