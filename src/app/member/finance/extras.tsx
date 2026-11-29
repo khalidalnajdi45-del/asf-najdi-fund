@@ -9,7 +9,7 @@ import { Button, Card, Field, Input, Modal, MoneyInput, Select, isMoney, useToas
 export type Ov2 = {
   cycle: { start: string; end: string; today: string };
   settings: { payday: number; notify: boolean; zakat: Record<string, any>; zakat_date: string | null; capture: boolean; capture_created_at: string | null };
-  variable: string; prev_variable: string; prev_days: number;
+  variable: string; prev_variable: string; prev_days: number; commit_spent?: string;
   upcoming: { title: string; kind: 'income' | 'expense'; amount: string; date: string; commitment: boolean }[];
   commitments: { id: string; title: string; provider: string | null; amount: string; day: number; active: boolean; end_month: string | null; total_amount: string | null; category: string | null; paid_count: number; remaining: number | null }[];
   fund_balance: string | null;
@@ -29,19 +29,23 @@ export function Forecast({ o }: { o: O }) {
   const t = o.cycle.today, left = Math.max(0, days(t, o.cycle.end)), elapsed = Math.max(1, days(o.cycle.start, t) + 1);
   const inc = num(o.income), exp = num(o.expense);
   const upIn = o.upcoming.filter(u => u.kind === 'income').reduce((a, u) => a + num(u.amount), 0);
-  const upOut = o.upcoming.filter(u => u.kind === 'expense').reduce((a, u) => a + num(u.amount), 0);
+  // monthly commitments (installments, subscriptions…) are known amounts — keep them out of the forecast
+  const commitPaid = num(o.commit_spent ?? 0);
+  const commitLeft = o.upcoming.filter(u => u.kind === 'expense' && u.commitment).reduce((a, u) => a + num(u.amount), 0);
+  const upOut = o.upcoming.filter(u => u.kind === 'expense' && !u.commitment).reduce((a, u) => a + num(u.amount), 0);
+  const spent = Math.max(0, exp - commitPaid);
   const fundUnpaid = o.fund_due ? num(o.fund_due.contribution) + num(o.fund_due.installments) : 0;
   // daily variable spend: this cycle once it has a week of history, otherwise last cycle's pace
   const prevDaily = o.prev_days ? num(o.prev_variable) / o.prev_days : 0;
   const curDaily = num(o.variable) / elapsed;
   const daily = elapsed >= 7 || !prevDaily ? curDaily : (curDaily * elapsed + prevDaily * (7 - elapsed)) / 7;
   const projVar = daily * left;
-  const end = inc + upIn - exp - upOut - fundUnpaid - projVar;
+  const end = inc + upIn - spent - upOut - fundUnpaid - projVar;
   const noIncome = inc + upIn === 0;
   const rows = [
     { label: 'الدخل (المسجل + المتوقع)', v: inc + upIn, tone: 'pos' },
-    { label: 'صُرف حتى الآن', v: -exp },
-    { label: 'التزامات ومتكرر قادم', v: -upOut, hide: !upOut },
+    { label: commitPaid ? 'صُرف حتى الآن (بدون الالتزامات)' : 'صُرف حتى الآن', v: -spent },
+    { label: 'متكرر قادم', v: -upOut, hide: !upOut },
     { label: 'مستحقات الصندوق غير المسددة', v: -fundUnpaid, hide: !fundUnpaid },
     { label: `صرف يومي متوقع (${r0(daily)} × ${left} يوم)`, v: -projVar, hide: !left },
   ].filter(r => !r.hide);
@@ -55,6 +59,7 @@ export function Forecast({ o }: { o: O }) {
         </div>
         <div className="space-y-1.5 p-5 text-sm">
           {rows.map(r => <div key={r.label} className="flex justify-between gap-3"><span className="text-muted">{r.label}</span><span className={clsx('num-cell', r.v > 0 ? 'text-pos' : r.v < 0 ? 'text-ink' : '')}>{r.v > 0 ? '+' : r.v < 0 ? '−' : ''}{sar(Math.abs(r.v))}</span></div>)}
+          {commitPaid + commitLeft > 0 && <div className="pt-1 text-xs text-muted">التزاماتك الشهرية <span className="num-cell">{sar(commitPaid + commitLeft)}</span> غير داخلة في التوقع.</div>}
           {o.upcoming.length > 0 && <div className="mt-2 border-t border-line pt-2 text-xs text-muted">
             <span className="flex items-center gap-1"><CalendarClock className="size-3.5" />القادم:</span>
             <div className="mt-1 flex flex-wrap gap-1.5">{o.upcoming.slice(0, 5).map((u, i) => <span key={i} className="rounded-full bg-canvas px-2 py-0.5">{u.title} · <span className="num-cell">{dm(u.date)}</span> · <span className="num-cell">{u.kind === 'income' ? '+' : '−'}{r0(num(u.amount))}</span></span>)}</div>

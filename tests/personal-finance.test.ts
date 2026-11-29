@@ -80,6 +80,13 @@ describe('ماليتي — phase 2', () => {
     expect(c.title).toBe('تمويل السيارة');
     expect(Number(c.remaining)).toBeGreaterThan(0);
     expect(o2.recurring.some((x: any) => x.id === id)).toBe(false);
+    // a commitment due on day 1 is posted in the current cycle and flagged, so the forecast can leave it out
+    const day1 = await s.val(`select pf_add_commitment('اشتراك', 50, 1)`);
+    const o4 = await s.val<any>(`select pf_overview(null)`);
+    const posted = o4.transactions.filter((t: any) => t.commitment);
+    expect(Number(o4.commit_spent)).toBe(posted.reduce((a: number, t: any) => a + Number(t.amount), 0));
+    expect(o4.transactions.filter((t: any) => t.source === 'recurring' && !t.commitment).length).toBe(0);
+    await s.q(`select pf_delete_recurring($1)`, [day1]);
     await s.q(`select pf_set_settings(1, null)`);
     const o3 = await s.val<any>(`select pf_overview($1::date)`, ['2026-11-20']);
     expect(o3.cycle.start).toBe('2026-11-01');
