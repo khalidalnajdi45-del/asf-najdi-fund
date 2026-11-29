@@ -231,7 +231,6 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 .mg-tex { position: absolute; inset: 0; pointer-events: none; background: url("/brand/shurfa-gold.svg") 0 0 / 84px 56px; opacity: .09;
   -webkit-mask-image: radial-gradient(ellipse at 50% 45%, transparent 22%, #000 78%); mask-image: radial-gradient(ellipse at 50% 45%, transparent 22%, #000 78%); animation: mg-tex 1.4s ease-out both; }
 @keyframes mg-tex { from { opacity: 0; } to { opacity: .09; } }
-@media (max-width: 639px) { .mg-chip { display: none; } }
 .mg-halo { position: absolute; left: 50%; top: 46%; width: 720px; height: 720px; max-width: 160vw; border-radius: 9999px; pointer-events: none; translate: -50% -50%;
   background: radial-gradient(circle, rgba(214,188,140,.26) 0%, rgba(184,146,90,.08) 38%, rgba(184,146,90,0) 66%); animation: asf-glow2 5.6s ease-in-out both; }
 @keyframes asf-glow2 { 0% { opacity: 0; scale: .7; } 40% { opacity: 1; } 100% { opacity: .85; scale: 1.05; } }
