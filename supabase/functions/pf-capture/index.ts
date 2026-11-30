@@ -17,15 +17,22 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
   const url = new URL(req.url);
-  const key = (req.headers.get('x-capture-key') ?? url.searchParams.get('k') ?? '').trim();
+  // the key may arrive under a mistyped header name — accept any header whose value is a capture key
+  let key = (req.headers.get('x-capture-key') ?? url.searchParams.get('k') ?? '').trim();
+  if (!/^pf_[0-9a-f]{48}$/.test(key)) for (const [, v] of req.headers) if (/^pf_[0-9a-f]{48}$/.test(v.trim())) { key = v.trim(); break; }
   if (!/^pf_[0-9a-f]{48}$/.test(key)) return json({ ok: false, error: 'المفتاح غير صحيح' }, 401);
 
   // Shortcuts may send JSON, form data or plain text — accept all three
   let text = '';
   const ct = req.headers.get('content-type') ?? '';
   try {
-    if (ct.includes('application/json')) { const b = await req.json(); text = String(b.text ?? b.message ?? b.body ?? ''); }
-    else if (ct.includes('form')) { const f = await req.formData(); text = String(f.get('text') ?? ''); }
+    if (ct.includes('application/json')) {
+      const b = await req.json();
+      // «text» is expected, but take the first text field if the member named it differently
+      const v = b?.text ?? b?.message ?? b?.body ?? (b && typeof b === 'object' ? Object.values(b).find(x => typeof x === 'string') : b);
+      text = String(v ?? '');
+    }
+    else if (ct.includes('form')) { const f = await req.formData(); text = String(f.get('text') ?? [...f.values()].find(x => typeof x === 'string') ?? ''); }
     else text = await req.text();
   } catch { /* empty */ }
   text = text.trim().slice(0, 2000);
