@@ -250,8 +250,8 @@ export function ShortcutModal({ open, o, onClose, onSaved }: { open: boolean; o:
     <>اختر «رسالة» <E>Message</E>، واترك «المرسل» <E>Sender</E> فاضي (يعرض جهات الاتصال فقط، والبنوك ليست منها)، وفي «الرسالة تحتوي على» <E>Message Contains</E> اكتب: <b>شراء</b> (كذا تنحفظ المشتريات بس، بدون الحوالات)</>,
     <>اختر «تشغيل فوري» <E>Run Immediately</E> ثم «التالي» ← «أتمتة جديدة فارغة».</>,
     <>أضف إجراء «الحصول على محتويات عنوان URL» <E>Get Contents of URL</E> والصق الرابط أعلاه.</>,
-    <>اضغط السهم بجانبه: الطريقة <E>POST</E>، وفي «الترويسات» <E>Headers</E> أضف المفتاح <E>x-capture-key</E> وقيمته مفتاحك.</>,
-    <>في «نص الطلب» <E>Request Body</E> اختر <E>JSON</E> وأضف حقلاً اسمه <E>text</E>، وقيمته «مُدخل الاختصار» <E>Shortcut Input</E> ← «المحتوى» <E>Content</E>.</>,
+    <>اضغط السهم بجانبه: الطريقة <E>POST</E>، وفي «الترويسات» <E>Headers</E> أضف ترويسة اسمها أي حرف (مثلاً <E>X</E>) وقيمتها مفتاحك.</>,
+    <>في «نص الطلب» <E>Request Body</E> اختر <E>JSON</E> وأضف حقلاً اسمه أي حرف (مثلاً <E>I</E>)، وقيمته «مُدخل الاختصار» <E>Shortcut Input</E> ← «المحتوى» <E>Content</E>.</>,
     <>احفظ. إذا بعض رسائل بنكك بالإنجليزي، كرر نفس الأتمتة بكلمة <E>Purchase</E>. الرسائل غير المالية ورموز التحقق تُتجاهل تلقائياً، والمكررة لا تُسجل مرتين.</>,
   ];
   return <Modal open={open} onClose={onClose} wide title="تتبع رسائل البنك تلقائياً">
@@ -267,7 +267,7 @@ export function ShortcutModal({ open, o, onClose, onSaved }: { open: boolean; o:
       ) : (
         <div className="space-y-2">
           <CopyRow label="الرابط (URL)" value={ENDPOINT} />
-          <CopyRow label="الترويسة: x-capture-key — مفتاحك (لا تشاركه، يظهر هذه المرة فقط)" value={key} />
+          <CopyRow label="مفتاحك (لا تشاركه، يظهر هذه المرة فقط)" value={key} />
           <div className="flex flex-wrap items-center gap-2"><Button variant="secondary" size="sm" onClick={tryIt}>جرّب الاتصال</Button>{test && <span className="text-xs text-muted">{test}</span>}</div>
         </div>
       )}
