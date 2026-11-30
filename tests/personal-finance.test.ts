@@ -139,6 +139,37 @@ describe('ماليتي — phase 2', () => {
     expect(await s.val<any[]>(`select pf_rules()`)).toHaveLength(0);
   });
 
+  it('shares merchant categories between members (standard categories only)', async () => {
+    await s.as(manager);
+    const sara = await s.val(`select admin_create_member('سارة النجدي', 'sara@test.sa', 'Password#2', null, $1::date)`, [today]);
+    await s.system();
+    const saraUser = await s.val(`select user_id from members where id = $1`, [sara]);
+    // Ali files «SHARQ CORNER» as coffee
+    await s.as(aliUser);
+    const t = await s.val(`select fund_today()::text`);
+    const catsA = await s.q(`select (x->>'id') id, x->>'name' name from jsonb_array_elements(pf_overview()->'categories') x where x->>'kind' = 'expense'`);
+    const a = await s.val(`select pf_add_tx('expense', 14, null, $1::date, 'SHARQ CORNER', 'sms')`, [t]);
+    await s.q(`select pf_update_tx($1, 14, $2, $3::date, 'SHARQ CORNER')`, [a, catsA.find((c: any) => c.name === 'قهوة')!.id, t]);
+    await s.q(`select pf_learn_from_tx($1, true)`, [a]);
+    // Sara has no rule of her own — her SMS from the same merchant lands in her own «قهوة»
+    await s.as(saraUser);
+    const b = await s.val(`select pf_add_tx('expense', 16, null, $1::date, 'Sharq Corner 12', 'sms')`, [t]);
+    const catsS = await s.q(`select (x->>'id') id, x->>'name' name from jsonb_array_elements(pf_overview()->'categories') x where x->>'kind' = 'expense'`);
+    expect(await s.sysVal(`select category_id::text from pf_transactions where id = $1`, [b])).toBe(catsS.find((c: any) => c.name === 'قهوة')!.id);
+    expect(await s.val<any[]>(`select pf_suggest('[{"kind":"expense","merchant":"SHARQ CORNER"}]'::jsonb)`)).toEqual([catsS.find((c: any) => c.name === 'قهوة')!.id]);
+    // members never see each other's rules or the votes table
+    expect(await s.val<any[]>(`select pf_rules()`)).toHaveLength(0);
+    await expect(s.q(`select * from pf_merchant_votes`)).rejects.toThrow();
+    // a custom category is never shared
+    await s.as(aliUser);
+    const custom = await s.val(`select pf_add_category('expense', 'هدايا خاصة')`);
+    if (custom) {
+      const c = await s.val(`select pf_add_tx('expense', 30, $1, $2::date, 'GIFT SHOP X', 'manual')`, [custom, t]);
+      await s.q(`select pf_learn_from_tx($1, false)`, [c]);
+      expect(Number(await s.sysVal(`select count(*) from pf_merchant_votes where merchant = 'gift shop x'`))).toBe(0);
+    }
+  });
+
   it('stores zakat inputs and reminds on the anniversary', async () => {
     await s.as(aliUser);
     const t = await s.val(`select fund_today()::text`);

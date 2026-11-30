@@ -16,10 +16,22 @@ const INCOME = /(وارد|واردة|إيداع|ايداع|راتب|رواتب|�
 const EXPENSE = /(شراء|مدفوعات|سداد|خصم|صادر|صادرة|سحب|POS|purchase|debit|paid|payment|withdraw|online|مدى|apple ?pay)/i;
 // Labels must stand alone (not inside words like "Date" or "Total"), and the name runs to the end of its line.
 const NB = '(?<![\\p{L}\\p{N}])';
-const MERCHANT_COLON = new RegExp(`${NB}(?:اسم\\s*التاجر|التاجر|المتجر|لدى|عند|في\\s*متجر|من\\s*متجر|من|merchant(?:\\s*name)?|at|from|to)\\s*[:：]\\s*([^\\n\\r;]{2,60})`, 'iu');
+const MERCHANT_COLON = new RegExp(`${NB}(?:اسم\\s*التاجر|التاجر|المتجر|الجهة|جهة|المستفيد|نقطة\\s*البيع|لدى|عند|في\\s*متجر|من\\s*متجر|من|merchant(?:\\s*name)?|at|from|to)\\s*[:：]\\s*([^\\n\\r;]{2,60})`, 'iu');
 const MERCHANT_BARE = new RegExp(`${NB}(?:لدى|عند|at)\\s+([^\\n\\r;]{2,60})`, 'iu');
+// «… من ALWADI CAFE بواسطة …» — bare «من» only when a Latin name follows (Arabic «من» is too common).
+const MERCHANT_MIN = new RegExp(`${NB}من\\s+([A-Za-z][^\\n\\r;]{1,59})`, 'u');
+// Last resort: a line that is just a Latin name (no label, not the card/amount/date line).
+const NOT_NAME = /(SAR|SR|ريال|mada|مدى|apple|pay|card|بطاقة|purchase|شراء|POS|amount|مبلغ|رصيد|balance|visa|master|atheer|أثير|حساب|account|\d{2}[:/.-]\d{2})/i;
+function nameLine(t: string): string | null {
+  for (const line of t.split(/[\n\r]+/).map(x => x.trim())) {
+    if (line.length < 3 || line.length > 60 || NOT_NAME.test(line) || /[:：]/.test(line)) continue;
+    if ((line.match(/[A-Za-z]/g)?.length ?? 0) >= 3) return line;
+  }
+  return null;
+}
 // Text that trails the name on the same line ("… on 30/11", "… بتاريخ …") — whole words followed by a date or amount.
 const TAIL = /\s+(?:في|on|بتاريخ|التاريخ|date|بمبلغ|مبلغ|بقيمة|SAR|SR|ريال)(?=[\s:：.,،]|$)(?=[^\n]*\d)[\s\S]*$/iu;
+const TAIL2 = /\s+(?:بواسطة|عبر|برقم|رقم|using|via|with\s+card)(?=[\s:：]|$)[\s\S]*$/iu;
 const DATE = [/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/, /(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/];
 
 const RULES: [RegExp, string][] = [
@@ -59,8 +71,8 @@ export function parseSms(raw: string): ParsedSms | null {
   for (const re of AMOUNT) { const m = clean.match(re); if (m) { amount = money(m[1]); if (amount > 0) break; } }
   if (!(amount > 0)) return null;
   const kind: 'income' | 'expense' = INCOME.test(t) && !/(شراء|purchase|POS)/i.test(t) ? 'income' : EXPENSE.test(t) || !INCOME.test(t) ? 'expense' : 'income';
-  const mm = t.match(MERCHANT_COLON) ?? t.match(MERCHANT_BARE);
-  let merchant = mm?.[1]?.replace(TAIL, '').replace(/[\s.,،:;-]+$/, '').trim() || null;
+  const mm = t.match(MERCHANT_COLON) ?? t.match(MERCHANT_BARE) ?? t.match(MERCHANT_MIN);
+  let merchant = (mm?.[1] ?? nameLine(t))?.replace(TAIL, '').replace(TAIL2, '').replace(/[\s.,،:;-]+$/, '').trim() || null;
   if (merchant && /^[\d\s:/.-]+$/.test(merchant)) merchant = null;
   const guess = RULES.find(([re]) => re.test(t))?.[1] ?? null;
   return { kind, amount: Math.round(amount * 100) / 100, date: parseDate(t), merchant, guess: kind === 'income' && guess !== 'الراتب' ? null : guess, raw: raw.trim() };

@@ -343,10 +343,13 @@ function SmsModal({ open, cats, onClose, onSaved }: { open: boolean; cats: Cat[]
   const rules = useData<Rule[]>(() => open ? rpc<Rule[]>('pf_rules') : Promise.resolve([]), [open]);
   const byName = (n: string | null, kind: string) => cats.find(c => c.kind === kind && c.name === n)?.id ?? '';
   const learned = (m: string | null, kind: string) => { const k = merchantKey(m); return k ? rules.data?.find(r => r.kind === kind && r.merchant === k)?.category_id ?? '' : ''; };
-  const read = () => {
+  const read = async () => {
     const p = parseMany(text);
     if (!p.length) { toast.err('ما قدرت أقرأ مبلغ من الرسالة — تأكد إنها رسالة عملية من البنك'); return; }
-    setRows(p.map(x => { const c = learned(x.merchant, x.kind) || byName(x.guess, x.kind); return { ...x, on: true, cat: c, first: c }; }));
+    // own rules first, then what other members chose for the same merchant
+    let sug: (string | null)[] = [];
+    try { sug = await rpc<(string | null)[]>('pf_suggest', { p_items: p.slice(0, 50).map(x => ({ kind: x.kind, merchant: x.merchant })) }); } catch { /* fall back to local rules */ }
+    setRows(p.map((x, i) => { const c = sug[i] || learned(x.merchant, x.kind) || byName(x.guess, x.kind); return { ...x, on: true, cat: c, first: c }; }));
   };
   const save = async () => {
     setBusy(true);
@@ -489,7 +492,7 @@ function EditTxModal({ tx, cats, onClose, onSaved }: { tx: Tx | null; cats: Cat[
       {canLearn && <label className={clsx('flex cursor-pointer items-start gap-3 rounded-xl border p-3', learn ? 'border-gold-300 bg-gold-100/40' : 'border-line')}>
         <input type="checkbox" className="mt-1 size-4 accent-brand-600" checked={learn} onChange={e => setLearn(e.target.checked)} />
         <span><span className="flex items-center gap-1.5 text-sm font-medium"><Brain className="size-4 text-gold-700" />تعلّم من هذا التصنيف</span>
-          <span className="mt-0.5 block text-xs text-muted">أي عملية جاية من «{note.trim()}» تنحسب «{catName}» تلقائياً، وتتعدل العمليات السابقة من نفس المتجر.</span></span>
+          <span className="mt-0.5 block text-xs text-muted">أي عملية جاية من «{note.trim()}» تنحسب «{catName}» تلقائياً، وتتعدل العمليات السابقة من نفس المتجر. ويساعد تصنيفك باقي الأعضاء (اسم المتجر والتصنيف فقط — بدون أي مبالغ أو بيانات عنك).</span></span>
       </label>}
       <Field label="المبلغ"><MoneyInput value={amount} onChange={setAmount} /></Field>
       <div className="grid grid-cols-2 gap-3">
