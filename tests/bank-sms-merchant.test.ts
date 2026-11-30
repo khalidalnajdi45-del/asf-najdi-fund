@@ -28,3 +28,9 @@ describe('other bank formats', () => {
   ];
   for (const [sms, name] of cases) it(name, () => expect(parseSms(sms)!.merchant).toBe(name));
 });
+
+it('Al Rajhi «لـ» format', () => {
+  const p = parseSms('شراء PoS\nعبر:8187;مدى-ابل باي\nبـSAR 20\nلـtikka way\n؜1/12/26 23:28')!;
+  expect(p).toMatchObject({ kind: 'expense', amount: 20, merchant: 'tikka way', date: '2026-12-01' });
+  expect(parseSms('شراء PoS\nعبر:8187;مدى-ابل باي\nبـSAR 15\nلـALWADI COFFEE\n1/12/26 09:10')!).toMatchObject({ merchant: 'ALWADI COFFEE', guess: 'قهوة' });
+});

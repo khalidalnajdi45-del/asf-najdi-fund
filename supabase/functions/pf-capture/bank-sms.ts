@@ -18,6 +18,8 @@ const EXPENSE = /(شراء|مدفوعات|سداد|خصم|صادر|صادرة|س
 const NB = '(?<![\\p{L}\\p{N}])';
 const MERCHANT_COLON = new RegExp(`${NB}(?:اسم\\s*التاجر|التاجر|المتجر|الجهة|جهة|المستفيد|نقطة\\s*البيع|لدى|عند|في\\s*متجر|من\\s*متجر|من|merchant(?:\\s*name)?|at|from|to)\\s*[:：]\\s*([^\\n\\r;]{2,60})`, 'iu');
 const MERCHANT_BARE = new RegExp(`${NB}(?:لدى|عند|at)\\s+([^\\n\\r;]{2,60})`, 'iu');
+// Al Rajhi style: «لـtikka way» / «لـ: …» (the ـ is part of the label)
+const MERCHANT_LI = new RegExp(`${NB}لـ+\\s*[:：]?\\s*([^\\n\\r;]{2,60})`, 'u');
 // «… من ALWADI CAFE بواسطة …» — bare «من» only when a Latin name follows (Arabic «من» is too common).
 const MERCHANT_MIN = new RegExp(`${NB}من\\s+([A-Za-z][^\\n\\r;]{1,59})`, 'u');
 // Last resort: a line that is just a Latin name (no label, not the card/amount/date line).
@@ -71,7 +73,7 @@ export function parseSms(raw: string): ParsedSms | null {
   for (const re of AMOUNT) { const m = clean.match(re); if (m) { amount = money(m[1]); if (amount > 0) break; } }
   if (!(amount > 0)) return null;
   const kind: 'income' | 'expense' = INCOME.test(t) && !/(شراء|purchase|POS)/i.test(t) ? 'income' : EXPENSE.test(t) || !INCOME.test(t) ? 'expense' : 'income';
-  const mm = t.match(MERCHANT_COLON) ?? t.match(MERCHANT_BARE) ?? t.match(MERCHANT_MIN);
+  const mm = t.match(MERCHANT_COLON) ?? t.match(MERCHANT_LI) ?? t.match(MERCHANT_BARE) ?? t.match(MERCHANT_MIN);
   let merchant = (mm?.[1] ?? nameLine(t))?.replace(TAIL, '').replace(TAIL2, '').replace(/[\s.,،:;-]+$/, '').trim() || null;
   if (merchant && /^[\d\s:/.-]+$/.test(merchant)) merchant = null;
   const guess = RULES.find(([re]) => re.test(t))?.[1] ?? null;
