@@ -102,13 +102,15 @@ export default function MyFinance() {
       </div></div>}
 
       <div className="grid gap-4 lg:grid-cols-5">
-        <Card className={clsx('lg:col-span-3', on('summary'))} title="المصاريف حسب التصنيف" actions={<button onClick={() => setModal('budget')} className="text-xs text-brand-600 hover:underline">الميزانيات</button>}>
-          <Spending rows={o.by_category} total={exp} onBudget={() => setModal('budget')} />
+        <Card className={clsx('lg:col-span-3', on('summary'))} title="المصاريف حسب التصنيف">
+          <Spending rows={o.by_category.filter(r => num(r.spent) > 0)} total={exp} onBudget={() => setModal('budget')} />
         </Card>
         <Card className={clsx('lg:col-span-2', on('plans'))} title="أهدافي" actions={<button onClick={() => setModal('goal')} className="flex items-center gap-1 text-xs text-brand-600 hover:underline"><Plus className="size-3.5" />هدف</button>}>
           <Goals goals={o.goals} run={run} />
         </Card>
       </div>
+
+      <div className={clsx('mt-4', on('summary'))}><Budgets o={o} onEdit={() => setModal('budget')} /></div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Card className={clsx('lg:col-span-3', on('tx'))} pad={false} title={`عمليات ${calendar ? mLabel(cy.start) : cycleMonth(cy.start)}`} actions={<span className="flex gap-3 text-xs">
@@ -168,7 +170,7 @@ function Trend({ data, cur }: { data: Ov['trend']; cur: string }) {
 function Spending({ rows, total, onBudget }: { rows: Ov['by_category']; total: number; onBudget: () => void }) {
   const R = 40, C = 2 * Math.PI * R;
   let off = 0;
-  if (!rows.length) return <div className="py-8 text-center text-sm text-muted">لا توجد مصاريف لهذا الشهر بعد.<br /><button onClick={onBudget} className="mt-2 text-brand-600 hover:underline">حدّد ميزانية شهرية لتصنيفاتك</button></div>;
+  if (!rows.length) return <div className="py-8 text-center text-sm text-muted">لا توجد مصاريف لهذا الشهر بعد.</div>;
   return (
     <div className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-start">
       <div className="relative mx-auto size-36">
@@ -191,6 +193,47 @@ function Spending({ rows, total, onBudget }: { rows: Ov['by_category']; total: n
         })}
       </ul>
     </div>
+  );
+}
+
+/** Every expense category with its monthly cap — set a budget for anything, not just what you've spent on. */
+function Budgets({ o, onEdit }: { o: Ov; onEdit: () => void }) {
+  const cats = o.categories.filter(c => c.kind === 'expense');
+  const by = new Map(o.by_category.map(b => [b.category_id, b]));
+  const rows = cats.map(c => { const b = by.get(c.id); return { ...c, spent: num(b?.spent ?? 0), budget: b?.budget ? num(b.budget) : null }; })
+    .sort((a, b) => Number(b.budget !== null) - Number(a.budget !== null) || b.spent - a.spent);
+  const set = rows.filter(r => r.budget !== null), totB = set.reduce((a, r) => a + r.budget!, 0), totS = set.reduce((a, r) => a + r.spent, 0);
+  return (
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div><h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Target className="size-5 text-gold-600" />ميزانياتي الشهرية</h2>
+          <p className="mt-0.5 text-xs text-muted">حط سقف شهري لأي تصنيف — قهوة، مطاعم، بقالة، تسوق… ونبهك إذا وصلت 80% و100%.</p></div>
+        <Button size="sm" icon={<Pencil className="size-4" />} onClick={onEdit}>{set.length ? 'تعديل الميزانيات' : 'حدّد ميزانياتك'}</Button>
+      </header>
+      {set.length > 0 && <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-canvas/50 px-5 py-2.5 text-xs text-muted">
+        <span>الإجمالي <b className="num-cell text-ink">{sar(totB)}</b></span>
+        <span>صرفت منها <b className="num-cell text-ink">{sar(totS)}</b></span>
+        <span>{totB - totS >= 0 ? 'باقي' : 'تجاوزت'} <b className={clsx('num-cell', totB - totS >= 0 ? 'text-pos' : 'text-neg')}>{sar(Math.abs(totB - totS))}</b></span>
+      </div>}
+      <ul className="grid gap-x-8 sm:grid-cols-2">
+        {rows.map(r => {
+          const pct = r.budget ? Math.min(100, (r.spent / r.budget) * 100) : 0, over = r.budget !== null && r.spent > r.budget;
+          return <li key={r.id} className="border-b border-line/70 px-5 py-3">
+            <button onClick={onEdit} className="w-full text-start">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} /><span className="truncate font-medium">{r.name}</span></span>
+                {r.budget !== null
+                  ? <span className="shrink-0 text-xs"><b className={clsx('num-cell', over && 'text-neg')}>{sar(r.spent)}</b><span className="text-muted"> / <span className="num-cell">{sar(r.budget)}</span></span></span>
+                  : <span className="flex shrink-0 items-center gap-1 rounded-full border border-dashed border-brand-300 px-2.5 py-0.5 text-[11px] text-brand-600"><Plus className="size-3" />حدّد سقف</span>}
+              </div>
+              {r.budget !== null
+                ? <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-canvas"><div className={clsx('h-full rounded-full', over ? 'bg-neg' : pct > 80 ? 'bg-clay' : 'bg-brand-500')} style={{ width: `${pct}%` }} /></div>
+                : r.spent > 0 && <div className="mt-1 text-[11px] text-muted">صرفت <span className="num-cell">{sar(r.spent)}</span> بدون سقف</div>}
+            </button>
+          </li>;
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -357,14 +400,19 @@ function BudgetModal({ open, ov, onClose, onSaved }: { open: boolean; ov: Ov; on
     } catch (e: any) { toast.err(e.message); }
   };
   const total = ov.categories.filter(c => c.kind === 'expense').reduce((a, c) => a + num(v(c.id) || 0), 0);
-  return <Modal open={open} onClose={onClose} title="الميزانية الشهرية" footer={<Button onClick={save}>حفظ</Button>}>
-    <p className="text-sm text-muted">حدّد سقف شهري لكل تصنيف (اتركه فاضي بدون سقف). الإجمالي: <b className="num-cell text-ink">{sar(total)}</b></p>
-    <ul className="space-y-2">
-      {ov.categories.filter(c => c.kind === 'expense').map(c => <li key={c.id} className="flex items-center gap-2 text-sm">
-        <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} /><span className="flex-1">{c.name}</span>
-        <input value={v(c.id)} onChange={e => setVals({ ...vals, [c.id]: e.target.value.replace(/[^\d.]/g, '') })} inputMode="decimal" placeholder="—"
-          className="h-8 w-28 rounded-lg border border-line bg-surface px-2 text-sm outline-none focus:border-brand-400 num-cell" />
-      </li>)}
+  return <Modal open={open} onClose={onClose} title="الميزانيات الشهرية" footer={<Button onClick={save}>حفظ الميزانيات</Button>}>
+    <p className="text-sm text-muted">اكتب سقف شهري لأي تصنيف تبيه — واترك الباقي فاضي. نبهك إذا وصلت 80% و100% من السقف.</p>
+    <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-2 text-sm"><span>إجمالي الميزانية</span><b className="num-cell">{sar(total)}</b></div>
+    <ul className="divide-y divide-line rounded-xl border border-line">
+      {ov.categories.filter(c => c.kind === 'expense').map(c => { const sp = num(ov.by_category.find(b => b.category_id === c.id)?.spent ?? 0);
+        return <li key={c.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+        <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.name}</span>{sp > 0 && <span className="block text-[11px] text-muted">صرفت هالشهر <span className="num-cell">{sar(sp)}</span></span>}</span>
+        <span className="relative inline-flex items-center">
+          <input value={v(c.id)} onChange={e => setVals({ ...vals, [c.id]: e.target.value.replace(/[^\d.]/g, '') })} inputMode="decimal" placeholder="بدون سقف" aria-label={`ميزانية ${c.name}`}
+            className="h-11 w-32 rounded-lg border border-line bg-surface ps-2 pe-9 text-base outline-none focus:border-brand-400 num-cell placeholder:text-xs" />
+          <span className="pointer-events-none absolute end-2 text-[11px] text-muted">ر.س</span></span>
+      </li>; })}
     </ul>
     <div className="flex gap-2 border-t border-line pt-3">
       <Input value={newCat} onChange={e => setNewCat(e.target.value)} maxLength={40} placeholder="تصنيف جديد…" />
@@ -436,6 +484,8 @@ function EditTxModal({ tx, cats, onClose, onSaved }: { tx: Tx | null; cats: Cat[
   return <Modal open={!!tx} onClose={onClose} title="تعديل العملية" footer={<Button loading={busy} disabled={!isMoney(amount)} onClick={save}>حفظ</Button>}>
     {tx && <>
       <Field label="التصنيف"><Select value={cat} onChange={e => setCat(e.target.value)} options={catOptions(cats, tx.kind)} placeholder="بدون تصنيف" /></Field>
+      {tx.source !== 'recurring' && <Field label={tx.kind === 'expense' ? 'المتجر' : 'المصدر'} hint={!merchantKey(note) ? 'اكتب اسم المتجر (مثل: الوادي) عشان نتعلّم تصنيفه للمرات الجاية' : undefined}>
+        <Input value={note} onChange={e => setNote(e.target.value)} maxLength={160} placeholder="اسم المتجر" /></Field>}
       {canLearn && <label className={clsx('flex cursor-pointer items-start gap-3 rounded-xl border p-3', learn ? 'border-gold-300 bg-gold-100/40' : 'border-line')}>
         <input type="checkbox" className="mt-1 size-4 accent-brand-600" checked={learn} onChange={e => setLearn(e.target.checked)} />
         <span><span className="flex items-center gap-1.5 text-sm font-medium"><Brain className="size-4 text-gold-700" />تعلّم من هذا التصنيف</span>
@@ -444,7 +494,7 @@ function EditTxModal({ tx, cats, onClose, onSaved }: { tx: Tx | null; cats: Cat[
       <Field label="المبلغ"><MoneyInput value={amount} onChange={setAmount} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="التاريخ"><Input type="date" value={day} onChange={e => setDay(e.target.value)} /></Field>
-        <Field label={tx.source === 'sms' ? 'المتجر' : 'ملاحظة'}><Input value={note} onChange={e => setNote(e.target.value)} maxLength={160} /></Field>
+        {tx.source === 'recurring' ? <Field label="ملاحظة"><Input value={note} onChange={e => setNote(e.target.value)} maxLength={160} /></Field> : <div />}
       </div>
     </>}
   </Modal>;

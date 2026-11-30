@@ -14,11 +14,16 @@ const AMOUNT = [
 ];
 const INCOME = /(وارد|واردة|إيداع|ايداع|راتب|رواتب|استلام|استرداد|مسترد|إرجاع|ارجاع|credited|credit\b|deposit|received|incoming|salary|refund)/i;
 const EXPENSE = /(شراء|مدفوعات|سداد|خصم|صادر|صادرة|سحب|POS|purchase|debit|paid|payment|withdraw|online|مدى|apple ?pay)/i;
-const MERCHANT = /(?:لدى|عند|في\s*متجر|من\s*متجر|التاجر|المتجر|At|Merchant|from|To)\s*[:：]?\s*([^\n\r]{2,40})/i;
+// Labels must stand alone (not inside words like "Date" or "Total"), and the name runs to the end of its line.
+const NB = '(?<![\\p{L}\\p{N}])';
+const MERCHANT_COLON = new RegExp(`${NB}(?:اسم\\s*التاجر|التاجر|المتجر|لدى|عند|في\\s*متجر|من\\s*متجر|من|merchant(?:\\s*name)?|at|from|to)\\s*[:：]\\s*([^\\n\\r;]{2,60})`, 'iu');
+const MERCHANT_BARE = new RegExp(`${NB}(?:لدى|عند|at)\\s+([^\\n\\r;]{2,60})`, 'iu');
+// Text that trails the name on the same line ("… on 30/11", "… بتاريخ …") — whole words followed by a date or amount.
+const TAIL = /\s+(?:في|on|بتاريخ|التاريخ|date|بمبلغ|مبلغ|بقيمة|SAR|SR|ريال)(?=[\s:：.,،]|$)(?=[^\n]*\d)[\s\S]*$/iu;
 const DATE = [/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/, /(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/];
 
 const RULES: [RegExp, string][] = [
-  [/(starbucks|ستاربكس|كافيه|كوفي|cafe|café|coffee|قهوة|dunkin|دانكن|tim hortons|تيم هورتنز|barns|بارنز|dr\.? ?cafe|د\.? ?كيف|half million|هاف مليون|overdose|اوفردوز|brew ?92|arabica|ارابيكا|joffrey|جوفري|java time|جافا تايم|محمصة|roaster|specialty)/i, 'قهوة'],
+  [/(starbucks|ستاربكس|كافيه|كافي|كوف[يى]|كوفيه|cafe|café|caffe|caffè|coffee|coffe|kofe|koffee|قهو[ةه]|espresso|اسبريسو|latte|roastery|محامص|dunkin|دانكن|tim hortons|تيم هورتنز|barns|بارنز|dr\.? ?cafe|د\.? ?كيف|half million|هاف مليون|overdose|اوفردوز|brew ?92|arabica|ارابيكا|joffrey|جوفري|java time|جافا تايم|محمصة|roaster|specialty)/i, 'قهوة'],
   [/(مطعم|restaurant|mcdonald|ماكدونالدز|kfc|البيك|albaik|hunger|هنقر|jahez|جاهز|مرسول|marsool|toyou|كيتا|keeta|شاورما|burger|برجر|بيتزا|pizza|kudu|كودو|herfy|هرفي|shawarmer|شاورمر|maestro|مايسترو|domino|دومينوز|subway|صب واي|popeyes|بوبايز|texas|تكساس|al ?romansiah|الرومانسية|مندي|كبسة|grill|مشويات)/i, 'مطاعم'],
   [/(panda|بنده|هايبر|othaim|العثيم|danube|الدانوب|tamimi|التميمي|lulu|لولو|carrefour|كارفور|nesto|نستو|farm|المزرعة|بقالة|تموينات|nana|نعناع|ninja|نينجا|سوبرماركت|supermarket)/i, 'بقالة وتموين'],
   [/(aldrees|الدريس|sasco|ساسكو|petromin|بترومين|naft|نفط|محطة|petrol|fuel|وقود|بنزين|uber|اوبر|careem|كريم|parking|مواقف|سلامة|saher|ساهر)/i, 'مواصلات ووقود'],
@@ -54,7 +59,8 @@ export function parseSms(raw: string): ParsedSms | null {
   for (const re of AMOUNT) { const m = clean.match(re); if (m) { amount = money(m[1]); if (amount > 0) break; } }
   if (!(amount > 0)) return null;
   const kind: 'income' | 'expense' = INCOME.test(t) && !/(شراء|purchase|POS)/i.test(t) ? 'income' : EXPENSE.test(t) || !INCOME.test(t) ? 'expense' : 'income';
-  let merchant = t.match(MERCHANT)?.[1]?.replace(/\s*(?:في|on|بتاريخ|date|مبلغ|SAR).*$/i, '').trim() || null;
+  const mm = t.match(MERCHANT_COLON) ?? t.match(MERCHANT_BARE);
+  let merchant = mm?.[1]?.replace(TAIL, '').replace(/[\s.,،:;-]+$/, '').trim() || null;
   if (merchant && /^[\d\s:/.-]+$/.test(merchant)) merchant = null;
   const guess = RULES.find(([re]) => re.test(t))?.[1] ?? null;
   return { kind, amount: Math.round(amount * 100) / 100, date: parseDate(t), merchant, guess: kind === 'income' && guess !== 'الراتب' ? null : guess, raw: raw.trim() };
