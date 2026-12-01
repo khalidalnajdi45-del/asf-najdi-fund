@@ -59,7 +59,7 @@ export default function SettingsPage() {
         <Card title="الاشتراك الشهري">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="مبلغ الاشتراك الشهري" hint="يُطبق على المستحقات الجديدة فقط — المستحقات السابقة محفوظة بمبالغها"><MoneyInput value={String(f.monthly_contribution)} onChange={v => set({ monthly_contribution: v })} /></Field>
-            <Field label="يوم الاستحقاق من كل شهر"><Input type="number" min={1} max={28} dir="ltr" value={f.contribution_due_day} onChange={e => set({ contribution_due_day: Number(e.target.value) })} /></Field>
+            <Field label="يوم التحصيل (من الشهر السابق)" hint="مثال: 28 ← اشتراك ديسمبر يُحصَّل 28 نوفمبر"><Input type="number" min={1} max={28} dir="ltr" value={f.contribution_due_day} onChange={e => set({ contribution_due_day: Number(e.target.value) })} /></Field>
             <Field label="بداية احتساب الاشتراكات"><Input type="month" value={f.contribution_start_period.slice(0, 7)} onChange={e => set({ contribution_start_period: `${e.target.value}-01` })} /></Field>
             <Field label="المعالجة حسب النظام الأساسي" hint="تُقفل بعد تسجيل أول دفعة">
               <Select value={f.contribution_treatment} onChange={e => set({ contribution_treatment: e.target.value })} options={[

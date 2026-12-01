@@ -35,8 +35,8 @@ describe('members', () => {
     aliUser = await s.val(`select user_id from members where id = $1`, [ali]);
     saraUser = await s.val(`select user_id from members where id = $1`, [sara]);
     const months = n(await s.val(`select count(*) from contributions where member_id = $1`, [ali]));
-    expect(months).toBe(7);                     // 6 past months + current
-    expect(n(await s.val(`select sum(amount_due) from contributions where member_id = $1`, [ali]))).toBe(1400);
+    expect(months).toBe(new Date().getDate() >= 28 ? 8 : 7); // 6 past + current (+ next once the 28th arrives)
+    expect(n(await s.val(`select sum(amount_due) from contributions where member_id = $1`, [ali]))).toBe(new Date().getDate() >= 28 ? 1600 : 1400);
   });
 
   it('members cannot create members or record money', async () => {
@@ -552,5 +552,14 @@ describe('messages to members', () => {
     expect((await s.q(`select * from member_messages`)).length).toBe(0);
     await expectFail(s.q(`select member_merge_fields($1)`, [sara]), /permission denied/);
     await expectFail(s.q(`select create_member_message('custom','x y','z w', array[$1]::uuid[])`, [sara]), /مدير الصندوق فقط/);
+  });
+});
+
+describe('contribution due date', () => {
+  it('a month is due on the 28th of the previous month', async () => {
+    await s.system();
+    expect(await s.val(`select _contrib_due('2026-12-01'::date)::text`)).toBe('2026-11-28');
+    expect(await s.val(`select _contrib_due('2027-03-01'::date)::text`)).toBe('2027-02-28');
+    expect(await s.val(`select _contrib_due('2026-12-01'::date, '2026-12-05'::date)::text`)).toBe('2026-12-05');
   });
 });
