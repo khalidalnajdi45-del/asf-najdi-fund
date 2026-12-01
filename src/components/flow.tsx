@@ -1,6 +1,7 @@
 'use client';
+import { Burst, DrawCheck, buzz } from './celebrate';
 import clsx from 'clsx';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import { go } from '@/lib/nav';
 import { date as fmtDate } from '@/lib/format';
@@ -94,14 +95,15 @@ export function SuccessStage({ title, subtitle, track, primary, secondary }: {
   title: string; subtitle?: ReactNode; track?: Track; primary: { label: string; href: string }; secondary?: { label: string; href: string };
 }) {
   const [leaving, setLeaving] = useState(false);
+  useEffect(() => { const t = setTimeout(() => buzz(), 550); return () => clearTimeout(t); }, []);
   const leave = (href: string) => { setLeaving(true); setTimeout(() => go(href), 450); };
   const words = title.split(/\s+/);
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className={clsx('mg-stage', leaving && 'mg-out')}>
       <div className="mg-blobs" aria-hidden><div className="mg-blob b1" /><div className="mg-blob b2" /><div className="mg-blob b3" /></div>
       <div className="relative flex w-full max-w-lg flex-col items-center">
-        <div className="mg-pop flex size-20 items-center justify-center rounded-full bg-gradient-to-bl from-gold-700 via-gold-500 to-brand-600 text-white shadow-xl" style={{ ['--d' as any]: '150ms' }}>
-          <Check className="size-10" strokeWidth={3} /></div>
+        <Burst />
+        <DrawCheck />
         <h2 className="mt-6 font-display text-[34px] font-extrabold leading-[1.3] sm:text-[44px]">
           {words.map((w, i) => <span key={i} className="mg-word mg-grad" style={{ ['--i' as any]: i, ['--d' as any]: '450ms' }}>{w}{i < words.length - 1 ? ' ' : ''}</span>)}
         </h2>

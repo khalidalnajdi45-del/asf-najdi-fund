@@ -7,6 +7,7 @@ import { rpc } from '@/lib/supabase';
 import { useData } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import { date, num, RIYAL, sar, today } from '@/lib/format';
+import { Celebrate } from '@/components/celebrate';
 import { merchantKey, parseMany, type ParsedSms } from '@/lib/bank-sms';
 import { Button, Card, ErrorBox, Field, Input, Loading, Modal, Spinner, MoneyInput, PageHeader, Select, isMoney, useToast } from '@/components/ui';
 
@@ -151,16 +152,31 @@ export default function MyFinance() {
 
 function Trend({ data, cur }: { data: Ov['trend']; cur: string }) {
   const max = Math.max(1, ...data.flatMap(x => [num(x.income), num(x.expense)]));
+  const curIdx = Math.max(0, data.findIndex(x => x.month === cur));
+  const [hot, setHot] = useState<number | null>(null);
+  const k = hot ?? curIdx, x = data[k];
+  // scrub: drag a finger (or the mouse) across the bars and read each month under it
+  const pick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const rel = (r.right - e.clientX) / r.width;                 // RTL: first bar on the right
+    const i = Math.min(data.length - 1, Math.max(0, Math.floor(rel * data.length)));
+    if (i !== hot) { setHot(i); try { navigator.vibrate?.(4); } catch { /* no haptics */ } }
+  };
   return (
     <div className="col-span-3 sm:col-span-1 sm:border-s sm:border-white/10 sm:ps-5">
-      <div className="text-xs text-brand-200">آخر ٦ أشهر</div>
-      <div className="mt-2 flex h-16 items-end gap-2">
-        {data.map(x => <div key={x.month} className="flex flex-1 flex-col items-center gap-1" title={`${cycleMonth(x.month)} — دخل ${sar(x.income)} · مصروف ${sar(x.expense)}`}>
-          <div className="flex h-12 w-full items-end justify-center gap-0.5">
-            <span className="w-1/2 max-w-2 rounded-t-sm bg-gold-300" style={{ height: `${(num(x.income) / max) * 100}%` }} />
-            <span className="w-1/2 max-w-2 rounded-t-sm bg-[#f0b59c]" style={{ height: `${(num(x.expense) / max) * 100}%` }} />
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="text-brand-200">{hot === null ? 'آخر ٦ أشهر' : cycleMonth(x?.month ?? '')}</span>
+        {x && <span className="num-cell text-[11px]"><span className="text-gold-300">{sar(x.income, { compact: true })}</span><span className="text-brand-300"> · </span><span className="text-[#f0b59c]">{sar(x.expense, { compact: true })}</span></span>}
+      </div>
+      <div className="mt-2 flex h-16 touch-none select-none items-end gap-2" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); pick(e); }}
+        onPointerMove={e => (e.buttons || e.pointerType === 'mouse') && pick(e)} onPointerUp={() => setHot(null)} onPointerCancel={() => setHot(null)} onPointerLeave={e => e.pointerType === 'mouse' && setHot(null)}
+        role="img" aria-label="الدخل والمصروف لآخر ستة أشهر — مرّر إصبعك لقراءة كل شهر">
+        {data.map((m, i) => <div key={m.month} className={clsx('flex flex-1 flex-col items-center gap-1 transition-opacity', hot !== null && i !== k && 'opacity-40')}>
+          <div className={clsx('flex h-12 w-full items-end justify-center gap-0.5 rounded-md', i === k && hot !== null && 'bg-white/10')}>
+            <span className="w-1/2 max-w-2 rounded-t-sm bg-gold-300" style={{ height: `${(num(m.income) / max) * 100}%` }} />
+            <span className="w-1/2 max-w-2 rounded-t-sm bg-[#f0b59c]" style={{ height: `${(num(m.expense) / max) * 100}%` }} />
           </div>
-          <span className={clsx('text-[9px]', x.month === cur ? 'text-white' : 'text-brand-300')}>{cycleMonth(x.month).split(' ')[0].slice(0, 3)}</span>
+          <span className={clsx('text-[9px]', i === k ? 'text-white' : 'text-brand-300')}>{cycleMonth(m.month).split(' ')[0].slice(0, 3)}</span>
         </div>)}
       </div>
     </div>
@@ -239,6 +255,7 @@ function Budgets({ o, onEdit }: { o: Ov; onEdit: () => void }) {
 
 function Goals({ goals, run }: { goals: Ov['goals']; run: (fn: () => Promise<unknown>, ok?: string) => Promise<void> }) {
   const [add, setAdd] = useState<Record<string, string>>({});
+  const [won, setWon] = useState<{ title: string; target: number } | null>(null);
   if (!goals.length) return <div className="py-6 text-center text-sm text-muted"><Target className="mx-auto mb-2 size-7 text-gold-500" />حط لك هدف — سيارة، زواج، سفرة، دفعة بيت…</div>;
   return (
     <ul className="space-y-4">
@@ -257,12 +274,13 @@ function Goals({ goals, run }: { goals: Ov['goals']; run: (fn: () => Promise<unk
           <div className="mt-2 flex items-center gap-1.5">
             <input value={add[g.id] ?? ''} onChange={e => setAdd({ ...add, [g.id]: e.target.value.replace(/[^\d.]/g, '') })} inputMode="decimal" placeholder="أضف مبلغ"
               className="h-8 w-24 rounded-lg border border-line bg-surface px-2 text-xs outline-none focus:border-brand-400 num-cell" />
-            <button disabled={!isMoney(add[g.id] ?? '')} onClick={() => run(async () => { await rpc('pf_goal_save', { p_id: g.id, p_amount: add[g.id] }); setAdd({ ...add, [g.id]: '' }); })}
+            <button disabled={!isMoney(add[g.id] ?? '')} onClick={() => run(async () => { const amt = num(add[g.id]); await rpc('pf_goal_save', { p_id: g.id, p_amount: add[g.id] }); setAdd({ ...add, [g.id]: '' }); if (s < t && s + amt >= t) setWon({ title: g.title, target: t }); })}
               className="h-8 rounded-lg bg-brand-600 px-2.5 text-xs text-white disabled:opacity-40">ادّخار</button>
             <a href="/member/deposits/new/" className="ms-auto text-[11px] text-brand-600 hover:underline">أودعها في الصندوق ←</a>
           </div>
         </li>;
       })}
+      <Celebrate open={!!won} title="حققت هدفك!" subtitle={won && <>«{won.title}» — جمعت {sar(won.target)} كاملة. مبروك، والله يبارك لك فيها</>} action="مبروك 🎉" onClose={() => setWon(null)} />
     </ul>
   );
 }

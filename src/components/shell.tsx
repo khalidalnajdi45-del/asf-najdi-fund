@@ -71,7 +71,7 @@ function BottomBar({ items, active, onMore, moreActive }: { items: NavItem[]; ac
   const tab = (on: boolean) => clsx('relative flex flex-1 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-[10.5px] transition-colors', on ? 'font-semibold text-brand-700' : 'text-muted');
   const dot = <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-gold-500" />;
   return (
-    <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:hidden"
+    <nav className="vt-nav no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <div className="mx-auto flex max-w-lg">
         {items.map(i => {
@@ -182,7 +182,7 @@ export function AppShell({ role, children }: { role: 'manager' | 'member'; child
         </div>
       )}
       <div id="app-scroll" className="app-scroll lg:h-dvh lg:overflow-y-auto">
-      <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
+      <header className="vt-top no-print sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
         <button onClick={() => setOpen(true)} aria-label="القائمة" className="rounded-md p-1.5 hover:bg-white"><Menu className="size-5" /></button>
         <span className="flex items-center gap-2 text-sm font-semibold"><img src="/brand/mark-plum.svg" alt="" className="h-6 w-7" />{fund?.fund_name}</span>
         <a href={notifHref} className="relative rounded-md p-1.5 hover:bg-white" aria-label="الإشعارات">

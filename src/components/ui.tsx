@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react';
 import { statusLabels, type Tone } from '@/lib/labels';
@@ -187,16 +187,38 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
     return () => window.removeEventListener('keydown', h);
   }, [open, onClose]);
   const vv = useVisualViewport(open);
+  // phones: drag the sheet down by its handle/header to close; it springs back if not pulled far enough
+  const [dy, setDy] = useState(0), [dragging, setDragging] = useState(false), [closing, setClosing] = useState(false);
+  const drag = useRef<{ y: number; t: number } | null>(null);
+  useEffect(() => { if (open) { setDy(0); setClosing(false); } }, [open]);
   if (!open) return null;
+  const phone = typeof window !== 'undefined' && window.innerWidth < 640;
+  const down = (e: React.PointerEvent) => {
+    if (!phone || (e.target as HTMLElement).closest('button,a,input,select,textarea')) return;
+    drag.current = { y: e.clientY, t: performance.now() }; setDragging(true); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const move = (e: React.PointerEvent) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
+  const up = () => {
+    if (!drag.current) return;
+    const v = dy / Math.max(1, performance.now() - drag.current.t);
+    drag.current = null; setDragging(false);
+    if (dy > 120 || (dy > 30 && v > 0.6)) { setClosing(true); setDy(window.innerHeight); setTimeout(onClose, 220); }
+    else setDy(0);
+  };
+  const fade = phone ? Math.max(0, 1 - dy / 420) : 1;
   return (
-    <div className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center overscroll-contain bg-ink/40 p-0 sm:items-center sm:p-4"
-      style={vv ? { top: vv.top, height: vv.h } : undefined} onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal className={clsx('flex max-h-[92%] w-full flex-col rounded-t-2xl bg-surface shadow-xl sm:rounded-2xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}
-        style={{ paddingBottom: vv?.kb ? 0 : 'env(safe-area-inset-bottom, 0px)' }}>
-        <header className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h3 className="text-base font-semibold">{title}</h3>
-          <button onClick={onClose} className="-m-2 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas" aria-label="إغلاق"><X className="size-5" /></button>
-        </header>
+    <div className="sheet-back fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center overscroll-contain p-0 sm:items-center sm:p-4"
+      style={{ ...(vv ? { top: vv.top, height: vv.h } : {}), backgroundColor: `rgb(42 23 51 / ${0.4 * fade})` }} onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal className={clsx('sheet flex max-h-[92%] w-full flex-col rounded-t-3xl bg-surface shadow-xl sm:rounded-2xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}
+        style={{ paddingBottom: vv?.kb ? 0 : 'env(safe-area-inset-bottom, 0px)', transform: dy ? `translateY(${dy}px)` : undefined,
+          transition: dragging ? 'none' : closing ? 'transform .22s ease-in' : 'transform .45s cubic-bezier(.2,.9,.3,1.25)' }}>
+        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="touch-none">
+          <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden><span className="h-1.5 w-10 rounded-full bg-line" /></div>
+          <header className="flex items-center justify-between border-b border-line px-5 pb-4 pt-2.5 sm:pt-4">
+            <h3 className="text-base font-semibold">{title}</h3>
+            <button onClick={onClose} className="-m-2 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas" aria-label="إغلاق"><X className="size-5" /></button>
+          </header>
+        </div>
         <div className="space-y-4 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && <footer className="flex justify-start gap-2 border-t border-line px-5 py-3.5">{footer}</footer>}
       </div>

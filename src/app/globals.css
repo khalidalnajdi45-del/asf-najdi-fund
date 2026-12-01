@@ -229,6 +229,31 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 @keyframes mg-drift1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(6vmax, 4vmax) scale(1.12); } }
 @keyframes mg-drift2 { from { transform: translate(0, 0) scale(1.05); } to { transform: translate(-7vmax, -3vmax) scale(.95); } }
 @keyframes mg-out { to { opacity: 0; transform: scale(1.04); filter: blur(8px); } }
+/* Drawn check + ring + one-shot confetti burst (success moments) */
+.mg-check-fill { transform-origin: 44px 44px; animation: mg-pop .6s cubic-bezier(.2,.9,.25,1.25) both; animation-delay: var(--d, 0ms); }
+.mg-check-ring { stroke-dasharray: 252; stroke-dashoffset: 252; transform: rotate(-90deg); transform-origin: 44px 44px; animation: mg-draw .7s ease-out forwards; animation-delay: calc(var(--d, 0ms) + 150ms); }
+.mg-check-mark { stroke-dasharray: 60; stroke-dashoffset: 60; animation: mg-draw .42s cubic-bezier(.6,0,.3,1) forwards; animation-delay: calc(var(--d, 0ms) + 420ms); }
+@keyframes mg-draw { to { stroke-dashoffset: 0; } }
+.mg-ring { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid #D6BC8C; opacity: 0; animation: mg-ring 1s ease-out forwards; animation-delay: calc(var(--d, 0ms) + 700ms); }
+@keyframes mg-ring { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(2.3); } }
+.mg-burst { position: absolute; left: 50%; top: 44px; width: 0; height: 0; pointer-events: none; }
+.mg-burst span { position: absolute; left: 0; top: 0; opacity: 0; animation: mg-burst 1.5s cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes mg-burst { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.3) rotate(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)); } }
+
+/* Bottom sheets: spring up from the bottom on phones */
+@media (max-width: 639px) {
+  .sheet { animation: sheet-in .46s cubic-bezier(.2,.9,.3,1.12) backwards; }
+  .sheet-back { animation: mg-fade .3s ease-out both; }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+/* Shared-element page transitions (View Transitions API) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
+::view-transition-group(vt-hero) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-old(vt-hero), ::view-transition-new(vt-hero) { animation-duration: .45s; height: 100%; object-fit: cover; }
+.vt-nav { view-transition-name: vt-nav; }
+.vt-top { view-transition-name: vt-top; }
+
 /* Night variant (welcome intro): Night Plum, Shurfa texture, Najdi wall, gold */
 .mg-night { background: radial-gradient(ellipse at 50% 40%, #4A2A5A 0%, #2A1733 50%, #1A0D20 100%); color: #F6F1E8; }
 .mg-night .mg-blob { opacity: .22; mix-blend-mode: screen; }
@@ -268,6 +293,7 @@ html.dark .dues-lav-list { background: rgba(255,255,255,.04); border-color: rgba
 html.dark .dues-lav-list > li { border-color: rgba(205,184,214,.1) !important; }
 @media (prefers-reduced-motion: reduce) {
   .mg-stage *, .mg-stage { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .sheet, .sheet-back { animation: none !important; }
 }
 
 /* Grid/flex children default to min-width:auto, so one wide table or chart would stretch the whole page

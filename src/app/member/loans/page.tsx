@@ -110,7 +110,7 @@ function LoanCard({ r }: { r: any }) {
   const overdue = num(r.overdue_amount) > 0;
   const nd = days(r.next_due_date);
   return (
-    <button onClick={() => go(`/member/loans/view/?id=${r.id}`)} className={clsx('group w-full rounded-2xl border bg-surface p-5 text-start shadow-sm transition hover:shadow-md', overdue ? 'border-clay/40' : 'border-line')}>
+    <button data-vt={`loan-${r.id}`} onClick={() => go(`/member/loans/view/?id=${r.id}`)} className={clsx('group w-full rounded-2xl border bg-surface p-5 text-start shadow-sm transition hover:shadow-md', overdue ? 'border-clay/40' : 'border-line')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs text-muted num">{r.loan_no} · {r.purpose}</div>

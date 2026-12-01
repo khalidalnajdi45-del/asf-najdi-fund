@@ -9,6 +9,8 @@ import { frequencyLabels, statusLabels, loanStatus } from '@/lib/labels';
 import { PrintBrand } from './report-doc';
 import { exportXlsx, n2, printPdf } from '@/lib/export';
 import { useSettings } from '@/lib/settings';
+import { VtHero } from './vt-hero';
+import { Celebrate } from './celebrate';
 import { Badge, Button, Card, DataTable, ErrorBox, Field, Input, KV, Loading, Modal, MoneyInput, Notice, PageHeader, Select, Stat, Tag, Textarea, isMoney } from './ui';
 import { RequestTracker, loanTrack } from './flow';
 import { ReasonModal, RepaymentModal, ReverseModal } from './ops';
@@ -26,6 +28,7 @@ export function LoanDetail({ admin }: { admin: boolean }) {
   const [rev, setRev] = useState<any>(null);
   const [resched, setResched] = useState(false);
   const [ver, setVer] = useState(0);
+  const [doneSeen, setDoneSeen] = useState(false);
   const d = useData<any>(async () => {
     if (!id) return null;
     const [loan, inst, reps, auto] = await Promise.all([
@@ -40,6 +43,8 @@ export function LoanDetail({ admin }: { admin: boolean }) {
   if (d.error) return <ErrorBox>{d.error}</ErrorBox>;
   if (!id || !d.data) return <Loading />;
   const { loan: l, inst, reps } = d.data!;
+  const celebKey = `asf-loan-done-${l.id}`;
+  const showDone = !admin && l.status === 'fully_repaid' && !doneSeen && (() => { try { return !localStorage.getItem(celebKey); } catch { return false; } })();
   const live = ['disbursed', 'active', 'overdue'].includes(l.status);
   const progress = Number(l.total_repayable) > 0 ? Number(l.amount_repaid) / Number(l.total_repayable) : 0;
 
@@ -73,17 +78,19 @@ export function LoanDetail({ admin }: { admin: boolean }) {
         </>} />
 
       <PrintBrand title={`كشف قرض ${l.loan_no}`} subtitle={l.member_name} />
+      <Celebrate open={showDone} title="سدّدت قرضك كاملاً" subtitle={<>قرض <span className="num-cell">{l.loan_no}</span> بمبلغ {sar(l.total_repayable)} — الله يبارك لك ويجعلها عادة</>}
+        onClose={() => { try { localStorage.setItem(celebKey, '1'); } catch { /* private mode */ } setDoneSeen(true); }} />
 
       {l.disbursement_tx_id ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <VtHero k={`loan-${l.id}`} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="إجمالي المستحق" value={sar(l.total_repayable)} hint={Number(l.fee_amount) > 0 ? `يشمل رسوم ${sar(l.fee_amount)}` : 'بدون رسوم'} />
           <Stat label="المسدد" value={sar(l.amount_repaid)} tone="pos" hint={`${Math.round(progress * 100)}٪ من القرض`} />
           <Stat emphasize label="الرصيد المتبقي" value={sar(l.outstanding)} />
           <Stat label="القسط القادم" value={live ? sar(l.next_due_amount) : '—'} hint={live ? date(l.next_due_date) : undefined}
             tone={Number(l.overdue_amount) > 0 ? 'neg' : 'neutral'} />
-        </div>
+        </VtHero>
       ) : (
-        <><Card className="mb-3"><RequestTracker t={loanTrack(l)} /></Card>
+        <><VtHero k={`loan-${l.id}`}><Card className="mb-3"><RequestTracker t={loanTrack(l)} /></Card></VtHero>
         <Notice>{l.status === 'pending' ? 'الطلب قيد المراجعة من مدير الصندوق.' : l.status === 'approved' ? 'تم اعتماد القرض وهو بانتظار الصرف — لم يُصرف أي مبلغ بعد.' : `حالة الطلب: ${statusLabels[l.status]?.[0]}`}</Notice></>
       )}
       {d.data.auto?.auto_approved && <div className="mt-3"><Notice>✓ اعتُمد تلقائياً — صافي رصيد العضو كان يغطي القرض ({sar(d.data.auto.auto_check?.net_before)}) وسيولة الصندوق كافية.</Notice></div>}

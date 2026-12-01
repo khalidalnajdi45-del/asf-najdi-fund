@@ -132,7 +132,7 @@ function LoansDonut({ loans }: { loans: any[] }) {
       <ul className="w-full min-w-0 space-y-1.5 border-t border-line pt-4 text-sm md:border-r md:border-t-0 md:pe-0 md:ps-0 md:pr-5 md:pt-0">
         {loans.map(l => {
           const pct = Math.round((num(l.amount_repaid) / (num(l.total_repayable) || 1)) * 100);
-          return <li key={l.id}><a href={`/member/loans/view/?id=${l.id}`} className="block rounded-lg px-2.5 py-2 hover:bg-canvas">
+          return <li key={l.id}><a data-vt={`loan-${l.id}`} href={`/member/loans/view/?id=${l.id}`} className="block rounded-lg px-2.5 py-2 hover:bg-canvas">
             <span className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><span className="text-xs text-muted num-cell">{l.loan_no}</span><Badge status={loanStatus(l.status)} /></span><span className="font-medium num-cell">{sar(l.outstanding)}</span></span>
             <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-brand-50"><span className="block h-full rounded-full bg-gold-500" style={{ width: `${pct}%` }} /></span>
           </a></li>;

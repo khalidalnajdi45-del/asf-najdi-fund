@@ -1,6 +1,8 @@
 // Single-file HTML demo entry (built by scripts/build-html.mjs). Hash-routed SPA over the same pages.
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState, type ComponentType } from 'react';
+import { flushSync } from 'react-dom';
+import { vtRun, vtStart } from '@/lib/vt';
 import './app/globals.css';
 import { Providers } from '@/components/providers';
 import { AppShell } from '@/components/shell';
@@ -104,6 +106,8 @@ const ROUTES: Record<string, ComponentType> = {
 
 // Same-app links (<a href="/...">) become hash routes
 document.addEventListener('click', e => {
+  const vt = (e.target as HTMLElement).closest?.('[data-vt]');
+  if (vt) vtStart(vt, vt.getAttribute('data-vt')!);
   const a = (e.target as HTMLElement).closest?.('a');
   const href = a?.getAttribute('href');
   if (a && href && href.startsWith('/') && !a.target) { e.preventDefault(); go(href); }
@@ -112,7 +116,7 @@ document.addEventListener('click', e => {
 function App() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
-    const f = () => { setHash(location.hash); window.scrollTo(0, 0); document.getElementById('app-scroll')?.scrollTo(0, 0); };
+    const f = () => vtRun(() => flushSync(() => setHash(location.hash)), () => { window.scrollTo(0, 0); document.getElementById('app-scroll')?.scrollTo(0, 0); });
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
