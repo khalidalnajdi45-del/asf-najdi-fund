@@ -1,7 +1,7 @@
 'use client';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { num } from '@/lib/format';
+import { num, sar } from '@/lib/format';
 
 /** Initials disc with a stable colour per name — makes queues and leaderboards scannable. */
 const PALETTE = ['#4A2A5A', '#7a4f8c', '#B8925A', '#2f6f7a', '#a8654a', '#3f8a6e', '#6f5aa0', '#8e6c8a'];
@@ -127,8 +127,8 @@ export function YearBand({ label, total, count, year, rows, color, catColors }: 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2"><BandStat big label={`${label} ${year}`} value={`${Math.round(total).toLocaleString('en-US')} ر.س`} tone="gold" sub={`${count} عملية`} /></div>
-            <BandStat label="متوسط شهري" value={`${Math.round(avg).toLocaleString('en-US')} ر.س`} />
+            <div className="col-span-2"><BandStat big label={`${label} ${year}`} value={sar(total, { compact: true })} tone="gold" sub={`${count} عملية`} /></div>
+            <BandStat label="متوسط شهري" value={sar(avg, { compact: true })} />
             <BandStat label="أكبر فئة" value={cats[0]?.[0] ?? '—'} sub={cats[0] ? `${Math.round((cats[0][1] / (total || 1)) * 100)}% من الإجمالي` : undefined} />
           </div>
           {cats.length > 0 && <SegBar dark parts={cats.slice(0, 6).map(([k, v], i) => ({ label: k, value: v, color: pal[i % pal.length] }))} />}

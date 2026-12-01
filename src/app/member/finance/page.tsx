@@ -6,7 +6,7 @@ import { CommitmentModal, Commitments, Forecast, SettingsModal, ShortcutModal, Z
 import { rpc } from '@/lib/supabase';
 import { useData } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
-import { date, num, sar, today } from '@/lib/format';
+import { date, num, RIYAL, sar, today } from '@/lib/format';
 import { merchantKey, parseMany, type ParsedSms } from '@/lib/bank-sms';
 import { Button, Card, ErrorBox, Field, Input, Loading, Modal, Spinner, MoneyInput, PageHeader, Select, isMoney, useToast } from '@/components/ui';
 
@@ -414,7 +414,7 @@ function BudgetModal({ open, ov, onClose, onSaved }: { open: boolean; ov: Ov; on
         <span className="relative inline-flex items-center">
           <input value={v(c.id)} onChange={e => setVals({ ...vals, [c.id]: e.target.value.replace(/[^\d.]/g, '') })} inputMode="decimal" placeholder="بدون سقف" aria-label={`ميزانية ${c.name}`}
             className="h-11 w-32 rounded-lg border border-line bg-surface ps-2 pe-9 text-base outline-none focus:border-brand-400 num-cell placeholder:text-xs" />
-          <span className="pointer-events-none absolute end-2 text-[11px] text-muted">ر.س</span></span>
+          <span className="pointer-events-none absolute end-2 text-sm text-muted">{RIYAL}</span></span>
       </li>; })}
     </ul>
     <div className="flex gap-2 border-t border-line pt-3">

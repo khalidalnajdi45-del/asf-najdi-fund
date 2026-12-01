@@ -11,6 +11,9 @@ export function num(v: unknown): number {
   return typeof v === 'number' ? v : Number(v);
 }
 
+/** Saudi Riyal sign (U+20C1) — per SAMA: left of the number, with a space. Rendered by the bundled «SaudiRiyal» font. */
+export const RIYAL = '\u20c1';
+
 export function sar(v: unknown, opts: { sign?: boolean; compact?: boolean } = {}) {
   const n = num(v);
   const f = new Intl.NumberFormat(locale(), {
@@ -18,7 +21,7 @@ export function sar(v: unknown, opts: { sign?: boolean; compact?: boolean } = {}
     notation: opts.compact && Math.abs(n) >= 100000 ? 'compact' : 'standard',
     signDisplay: opts.sign ? 'exceptZero' : 'auto',
   }).format(n);
-  return `${f} ر.س`;
+  return `\u2066${RIYAL}\u00a0${f}\u2069`;
 }
 
 export function plain(v: unknown, digits = 0) {

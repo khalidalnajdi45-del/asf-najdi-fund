@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import clsx from 'clsx';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react';
 import { statusLabels, type Tone } from '@/lib/labels';
-import { num, sar } from '@/lib/format';
+import { num, RIYAL, sar } from '@/lib/format';
 import { CountUpText } from './count-up';
 
 // ---------------------------------------------------------------- buttons
@@ -137,7 +137,7 @@ export function MoneyInput({ value, onChange, ...rest }: Omit<React.InputHTMLAtt
       <Input {...rest} dir="ltr" inputMode="decimal" value={value}
         onChange={e => { const v = e.target.value.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^\d.]/g, ''); if (/^\d*(\.\d{0,2})?$/.test(v)) onChange(v); }}
         className="pl-12 text-left num-cell" />
-      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs text-muted">ر.س</span>
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-muted" aria-label="ريال">{RIYAL}</span>
     </div>
   );
 }
