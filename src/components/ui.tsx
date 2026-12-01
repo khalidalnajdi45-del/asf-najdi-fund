@@ -167,12 +167,20 @@ export function useVisualViewport(active: boolean) {
   useEffect(() => {
     if (!active || typeof window === 'undefined') return;
     const v = window.visualViewport;
-    const f = () => v && setVv({ h: v.height, top: v.offsetTop, kb: window.innerHeight - v.height > 120 });
+    let raf = 0;
+    const f = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => v && setVv({ h: v.height, top: v.offsetTop, kb: window.innerHeight - v.height > 120 })); };
     f();
     v?.addEventListener('resize', f); v?.addEventListener('scroll', f);
-    const html = document.documentElement, prev = [document.body.style.overflow, html.style.overflow];
-    document.body.style.overflow = 'hidden'; html.style.overflow = 'hidden';
-    return () => { v?.removeEventListener('resize', f); v?.removeEventListener('scroll', f); document.body.style.overflow = prev[0]; html.style.overflow = prev[1]; };
+    // freeze the page behind (iOS ignores overflow:hidden alone and scrolls the page when the keyboard opens)
+    const html = document.documentElement, b = document.body, y = window.scrollY;
+    const prev = { o: b.style.overflow, ho: html.style.overflow, pos: b.style.position, top: b.style.top, w: b.style.width };
+    b.style.overflow = 'hidden'; html.style.overflow = 'hidden'; b.style.position = 'fixed'; b.style.top = `-${y}px`; b.style.width = '100%';
+    return () => {
+      cancelAnimationFrame(raf);
+      v?.removeEventListener('resize', f); v?.removeEventListener('scroll', f);
+      b.style.overflow = prev.o; html.style.overflow = prev.ho; b.style.position = prev.pos; b.style.top = prev.top; b.style.width = prev.w;
+      window.scrollTo(0, y);
+    };
   }, [active]);
   return vv;
 }

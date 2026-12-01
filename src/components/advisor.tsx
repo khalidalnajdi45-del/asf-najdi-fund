@@ -130,17 +130,26 @@ export function AdvisorChat({ compact = false }: { compact?: boolean }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);   // follow the newest message unless the member scrolled up to read
   const ta = useRef<HTMLTextAreaElement>(null);
   const grow = () => { const el = ta.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 128) + 'px'; };
   useEffect(grow, [text]);
   const setAction = (mi: number, ai: number, x: NajdAction) => setMsgs(m => m.map((mm, i) => i !== mi ? mm : { ...mm, actions: mm.actions?.map((aa, j) => j === ai ? x : aa) }));
   useEffect(() => { if (hist.data) setMsgs(hist.data); }, [hist.data]);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs]);
+  // scroll only the chat itself — scrollIntoView would also drag the page around behind the keyboard
+  const pin = (smooth = false) => { const el = box.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); };
+  useEffect(() => { if (stick.current) pin(true); }, [msgs]);
+  useEffect(() => {
+    const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => { if (stick.current) pin(); });   // keyboard opens → the box shrinks → stay at the bottom
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
 
   const ask = async (question: string) => {
     const qn = question.trim();
     if (!qn || busy) return;
-    setText(''); setBusy(true);
+    setText(''); setBusy(true); stick.current = true;
     setMsgs(m => [...m, { role: 'user', content: qn }, { role: 'assistant', content: '', pending: true }]);
     let answer = '', error = false, actions: NajdAction[] | undefined;
     try {
@@ -164,7 +173,8 @@ export function AdvisorChat({ compact = false }: { compact?: boolean }) {
     <div className={clsx('flex flex-col overflow-hidden', compact ? 'h-full' : 'min-h-[60vh] rounded-xl border border-line bg-surface shadow-xs')}>
       {msgs.length > 0 && <div className="flex justify-end border-b border-line px-3 py-1.5">
         <button onClick={clear} className="flex items-center gap-1.5 text-xs text-muted hover:text-neg"><Eraser className="size-3.5" /> مسح المحادثة</button></div>}
-      <div className={clsx('min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain', compact ? 'p-3' : 'p-4 sm:p-5')}>
+      <div ref={box} onScroll={e => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
+        className={clsx('min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain', compact ? 'p-3' : 'p-4 sm:p-5')}>
         {!msgs.length && <div className={clsx('flex flex-col items-center text-center', compact ? 'py-4' : 'py-8')}>
           {!compact && <span className="shurfa mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand-900 text-gold-300"><Sparkles className="size-7" /></span>}
           {!compact && <div className="text-[11px] font-semibold tracking-[0.25em] text-gold-600">NAJD AI</div>}
@@ -186,9 +196,9 @@ export function AdvisorChat({ compact = false }: { compact?: boolean }) {
         ))}
         <div ref={end} />
       </div>
-      <form onSubmit={e => { e.preventDefault(); ask(text); }} className="flex items-end gap-2 border-t border-line bg-surface px-3 py-2.5">
+      <form onSubmit={e => { e.preventDefault(); ask(text); }} className="flex shrink-0 items-end gap-2 border-t border-line bg-surface px-3 py-2.5">
         <textarea ref={ta} value={text} onChange={e => setText(e.target.value)} rows={1} maxLength={2000} dir="auto" enterKeyHint="send"
-          onFocus={() => setTimeout(() => end.current?.scrollIntoView({ block: 'end' }), 300)}
+          onFocus={() => { stick.current = true; setTimeout(() => pin(), 320); }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent as any).isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); ask(text); } }}
           placeholder="اكتب لنَجْد…" className="min-h-11 flex-1 resize-none rounded-2xl border border-line bg-canvas px-4 py-2.5 text-base leading-6 outline-none transition focus:border-brand-400 focus:bg-surface sm:text-sm" />
         <button type="submit" disabled={busy || !text.trim()} onMouseDown={e => e.preventDefault()} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition active:scale-95 disabled:opacity-40" aria-label="إرسال"><ArrowUp className="size-5" /></button>
@@ -229,12 +239,11 @@ export function NajdFab({ hidden }: { hidden?: boolean }) {
       </button>
       {open && (
         <div className="no-print fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-end sm:items-end sm:p-5"
-          style={phone && vv ? { top: vv.top, height: vv.h } : undefined}>
-          <div className="absolute inset-0 bg-ink/30 sm:bg-transparent" onClick={() => setOpen(false)} />
-          <div className={clsx('relative flex w-full flex-col overflow-hidden bg-surface shadow-2xl transition-[height] duration-150 sm:h-[600px] sm:max-h-[85dvh] sm:w-[400px] sm:rounded-2xl',
-              vv?.kb && phone ? 'h-full' : 'h-[88%] rounded-t-2xl')}
-            style={{ paddingBottom: vv?.kb ? 0 : 'env(safe-area-inset-bottom, 0px)', paddingTop: vv?.kb && phone ? 'env(safe-area-inset-top, 0px)' : undefined }}>
-            <div className="shurfa flex items-center gap-3 bg-brand-900 px-4 py-3 text-white">
+          style={phone && vv ? { top: vv.top, height: vv.h, transition: 'height .26s cubic-bezier(.2,.8,.2,1)' } : undefined}>
+          <div className="sheet-back absolute inset-0 bg-ink/30 sm:bg-transparent" onClick={() => setOpen(false)} />
+          <div className="sheet relative flex h-full w-full flex-col overflow-hidden bg-surface shadow-2xl sm:h-[600px] sm:max-h-[85dvh] sm:w-[400px] sm:rounded-2xl"
+            style={phone ? { paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: vv?.kb ? 0 : 'env(safe-area-inset-bottom, 0px)' } : undefined}>
+            <div className="shurfa flex shrink-0 touch-none items-center gap-3 bg-brand-900 px-4 py-3 text-white">
               <span className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-gold-300"><Sparkles className="size-5" /></span>
               <span className="flex-1 leading-tight"><span className="block font-semibold">نَجْد <span className="ms-1 text-[10px] font-semibold tracking-[0.2em] text-gold-300">NAJD AI</span></span>
                 <span className="block text-[11px] text-brand-200">مستشارك المالي</span></span>
