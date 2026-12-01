@@ -252,6 +252,8 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 ::view-transition-group(vt-hero) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
 ::view-transition-old(vt-hero), ::view-transition-new(vt-hero) { animation-duration: .45s; height: 100%; object-fit: cover; }
 .vt-nav { view-transition-name: vt-nav; }
+/* while the keyboard is up on a phone: no tab bar or floating bubble riding on top of it (like native apps) */
+html[data-kb] .vt-nav, html[data-kb] .najd-fab { display: none !important; }
 .vt-top { view-transition-name: vt-top; }
 
 /* Night variant (welcome intro): Night Plum, Shurfa texture, Najdi wall, gold */

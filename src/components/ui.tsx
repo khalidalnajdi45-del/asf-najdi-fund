@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react';
 import { statusLabels, type Tone } from '@/lib/labels';
 import { num, RIYAL, sar } from '@/lib/format';
+import { isEditing, onEditing } from '@/lib/keyboard';
 import { CountUpText } from './count-up';
 
 // ---------------------------------------------------------------- buttons
@@ -168,15 +169,16 @@ export function useVisualViewport(active: boolean) {
     if (!active || typeof window === 'undefined') return;
     const v = window.visualViewport;
     let raf = 0;
-    const f = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => v && setVv({ h: v.height, top: v.offsetTop, kb: window.innerHeight - v.height > 120 })); };
+    const f = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => v && setVv({ h: v.height, top: v.offsetTop, kb: isEditing() || window.innerHeight - v.height > 120 })); };
     f();
     v?.addEventListener('resize', f); v?.addEventListener('scroll', f);
+    const off = onEditing(f);
     // freeze the page behind (iOS ignores overflow:hidden alone and scrolls the page when the keyboard opens)
     const html = document.documentElement, b = document.body, y = window.scrollY;
     const prev = { o: b.style.overflow, ho: html.style.overflow, pos: b.style.position, top: b.style.top, w: b.style.width };
     b.style.overflow = 'hidden'; html.style.overflow = 'hidden'; b.style.position = 'fixed'; b.style.top = `-${y}px`; b.style.width = '100%';
     return () => {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf); off();
       v?.removeEventListener('resize', f); v?.removeEventListener('scroll', f);
       b.style.overflow = prev.o; html.style.overflow = prev.ho; b.style.position = prev.pos; b.style.top = prev.top; b.style.width = prev.w;
       window.scrollTo(0, y);

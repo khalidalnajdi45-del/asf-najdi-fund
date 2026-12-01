@@ -7,6 +7,8 @@ import { IS_DEMO, rpc, supabase } from '@/lib/supabase';
 import { q, useData } from '@/lib/hooks';
 import { useAuth } from '@/lib/auth';
 import { Card, PageHeader, useVisualViewport } from './ui';
+import { go } from '@/lib/nav';
+import { onEditing } from '@/lib/keyboard';
 
 export type NajdAction = { kind: string; params: Record<string, any>; summary: string; state?: 'busy' | 'done' | 'error' | 'dismissed'; result?: string; href?: string };
 type Msg = { role: 'user' | 'assistant'; content: string; pending?: boolean; error?: boolean; actions?: NajdAction[] };
@@ -132,6 +134,8 @@ export function AdvisorChat({ compact = false }: { compact?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true);   // follow the newest message unless the member scrolled up to read
+  const [typing, setTyping] = useState(false);
+  useEffect(() => onEditing(v => setTyping(v && matchMedia('(pointer: coarse)').matches)), []);
   const ta = useRef<HTMLTextAreaElement>(null);
   const grow = () => { const el = ta.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 128) + 'px'; };
   useEffect(grow, [text]);
@@ -175,13 +179,13 @@ export function AdvisorChat({ compact = false }: { compact?: boolean }) {
         <button onClick={clear} className="flex items-center gap-1.5 text-xs text-muted hover:text-neg"><Eraser className="size-3.5" /> مسح المحادثة</button></div>}
       <div ref={box} onScroll={e => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
         className={clsx('min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain', compact ? 'p-3' : 'p-4 sm:p-5')}>
-        {!msgs.length && <div className={clsx('flex flex-col items-center text-center', compact ? 'py-4' : 'py-8')}>
-          {!compact && <span className="shurfa mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand-900 text-gold-300"><Sparkles className="size-7" /></span>}
-          {!compact && <div className="text-[11px] font-semibold tracking-[0.25em] text-gold-600">NAJD AI</div>}
-          <div className="mt-1 font-display text-lg font-semibold">أهلاً {profile?.full_name?.split(' ')[0]}، أنا نَجْد — مستشارك المالي</div>
-          <p className="mt-1 max-w-md text-sm text-muted">اسألني عن أرقامك، أو اطلب مني أجهز لك مهمة أو هدف ادخاري أو طلب قرض أو إيداع — ما يتنفذ شي إلا بعد تأكيدك.</p>
-          <div className={clsx('mt-5 grid w-full max-w-2xl gap-2', !compact && 'sm:grid-cols-2')}>
-            {SUGGEST[role].map(sg => <button key={sg} onClick={() => ask(sg)} className="rounded-xl border border-line bg-canvas px-3 py-2.5 text-start text-sm hover:border-brand-200 hover:bg-brand-50">{sg}</button>)}
+        {!msgs.length && <div className={clsx('flex flex-col items-center text-center', typing ? 'min-h-full justify-end' : compact ? 'py-4' : 'py-8')}>
+          {!compact && !typing && <span className="shurfa mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand-900 text-gold-300"><Sparkles className="size-7" /></span>}
+          {!compact && !typing && <div className="text-[11px] font-semibold tracking-[0.25em] text-gold-600">NAJD AI</div>}
+          {!typing && <><div className="mt-1 font-display text-lg font-semibold">أهلاً {profile?.full_name?.split(' ')[0]}، أنا نَجْد — مستشارك المالي</div>
+          <p className="mt-1 max-w-md text-sm text-muted">اسألني عن أرقامك، أو اطلب مني أجهز لك مهمة أو هدف ادخاري أو طلب قرض أو إيداع — ما يتنفذ شي إلا بعد تأكيدك.</p></>}
+          <div className={clsx('grid w-full max-w-2xl gap-2', typing ? 'mt-0' : 'mt-5', !compact && 'sm:grid-cols-2')}>
+            {SUGGEST[role].map(sg => <button key={sg} onMouseDown={e => e.preventDefault()} onClick={() => ask(sg)} className="rounded-xl border border-line bg-canvas px-3 py-2.5 text-start text-sm hover:border-brand-200 hover:bg-brand-50">{sg}</button>)}
           </div>
         </div>}
         {msgs.map((m, i) => (
@@ -210,6 +214,8 @@ export function AdvisorChat({ compact = false }: { compact?: boolean }) {
 export function AdvisorPage() {
   const { profile } = useAuth();
   const role = profile?.role === 'manager' ? 'manager' : 'member';
+  const phone = typeof window !== 'undefined' && matchMedia('(max-width: 639px)').matches;
+  if (phone) return <NajdSheet onClose={() => (history.length > 1 ? history.back() : go(role === 'manager' ? '/admin/' : '/member/'))} />;
   return (
     <>
       <PageHeader title={<span className="flex items-baseline gap-2">نَجْد <span className="font-sans text-base font-semibold tracking-[0.18em] text-gold-600">NAJD AI</span></span>}
@@ -220,14 +226,34 @@ export function AdvisorPage() {
   );
 }
 
+/** NAJD as a full-screen sheet on phones (a floating panel on desktop) that rides on top of the keyboard. */
+export function NajdSheet({ onClose }: { onClose: () => void }) {
+  const vv = useVisualViewport(true);
+  const phone = typeof window !== 'undefined' && matchMedia('(max-width: 639px)').matches;
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+  return (
+    <div className="no-print fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-end sm:items-end sm:p-5"
+      style={phone && vv ? { top: vv.top, height: vv.h } : undefined}>
+      <div className="sheet-back absolute inset-0 bg-ink/30 sm:bg-transparent" onClick={onClose} />
+      <div className="sheet relative flex h-full w-full flex-col overflow-hidden bg-surface shadow-2xl sm:h-[600px] sm:max-h-[85dvh] sm:w-[400px] sm:rounded-2xl"
+        style={phone ? { paddingTop: vv?.kb ? 0 : 'env(safe-area-inset-top, 0px)', paddingBottom: vv?.kb ? 0 : 'env(safe-area-inset-bottom, 0px)' } : undefined}>
+        <div className="shurfa flex shrink-0 touch-none items-center gap-3 bg-brand-900 px-4 py-3 text-white">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-gold-300"><Sparkles className="size-5" /></span>
+          <span className="flex-1 leading-tight"><span className="block font-semibold">نَجْد <span className="ms-1 text-[10px] font-semibold tracking-[0.2em] text-gold-300">NAJD AI</span></span>
+            <span className="block text-[11px] text-brand-200">مستشارك المالي</span></span>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-brand-100 hover:bg-white/10" aria-label="إغلاق"><X className="size-5" /></button>
+        </div>
+        <div className="min-h-0 flex-1"><AdvisorChat compact /></div>
+      </div>
+    </div>
+  );
+}
+
 /** Floating NAJD bubble — on every page, opens the chat in a sheet. */
 export function NajdFab({ hidden }: { hidden?: boolean }) {
   const { profile, fund } = useAuth();
   const [open, setOpen] = useState(false);
   const allowed = profile?.role === 'manager' || !!fund?.ai_members_enabled;
-  const vv = useVisualViewport(open);
-  const phone = typeof window !== 'undefined' && matchMedia('(max-width: 639px)').matches;
-  useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [open]);
   if (!allowed || hidden) return null;
   return (
     <>
@@ -237,22 +263,7 @@ export function NajdFab({ hidden }: { hidden?: boolean }) {
         <Sparkles className="size-6" />
         <span className="absolute -bottom-1 rounded-full bg-gold-500 px-1.5 text-[8.5px] font-bold tracking-wider text-brand-900">NAJD</span>
       </button>
-      {open && (
-        <div className="no-print fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-end sm:items-end sm:p-5"
-          style={phone && vv ? { top: vv.top, height: vv.h, transition: 'height .26s cubic-bezier(.2,.8,.2,1)' } : undefined}>
-          <div className="sheet-back absolute inset-0 bg-ink/30 sm:bg-transparent" onClick={() => setOpen(false)} />
-          <div className="sheet relative flex h-full w-full flex-col overflow-hidden bg-surface shadow-2xl sm:h-[600px] sm:max-h-[85dvh] sm:w-[400px] sm:rounded-2xl"
-            style={phone ? { paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: vv?.kb ? 0 : 'env(safe-area-inset-bottom, 0px)' } : undefined}>
-            <div className="shurfa flex shrink-0 touch-none items-center gap-3 bg-brand-900 px-4 py-3 text-white">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-gold-300"><Sparkles className="size-5" /></span>
-              <span className="flex-1 leading-tight"><span className="block font-semibold">نَجْد <span className="ms-1 text-[10px] font-semibold tracking-[0.2em] text-gold-300">NAJD AI</span></span>
-                <span className="block text-[11px] text-brand-200">مستشارك المالي</span></span>
-              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-brand-100 hover:bg-white/10" aria-label="إغلاق"><X className="size-5" /></button>
-            </div>
-            <div className="min-h-0 flex-1"><AdvisorChat compact /></div>
-          </div>
-        </div>
-      )}
+      {open && <NajdSheet onClose={() => setOpen(false)} />}
     </>
   );
 }
