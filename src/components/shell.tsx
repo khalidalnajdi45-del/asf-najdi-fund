@@ -16,6 +16,7 @@ import { WelcomeSplash } from './welcome';
 import { AnnouncementGate } from './announcement';
 import { watchSystemTheme } from '@/lib/theme';
 import { NajdFab } from './advisor';
+import { MoreSheet, type MoreGroup } from './more-sheet';
 
 type NavItem = { href: string; label: string; icon: ReactNode; group?: string };
 
@@ -62,6 +63,17 @@ export const memberNav: NavItem[] = [
   { href: '/member/profile/', label: 'ملفي الشخصي', icon: <User className={ic} /> },
 ];
 
+/** «المزيد» on phones: the pages not on the bottom bar, grouped. Notifications & profile live elsewhere in the sheet/header. */
+const MEMBER_MORE: { title: string; hrefs: string[] }[] = [
+  { title: 'حسابي', hrefs: ['/member/contributions/', '/member/transactions/', '/member/statements/', '/member/reports/'] },
+  { title: 'الصندوق', hrefs: ['/member/investments/', '/member/events/', '/member/advisor/', '/member/notifications/'] },
+];
+const MANAGER_MORE: { title: string; hrefs: string[] }[] = [
+  { title: 'العمليات', hrefs: ['/admin/deposits/', '/admin/withdrawals/', '/admin/loan-applications/', '/admin/advisor/'] },
+  { title: 'المالية', hrefs: ['/admin/investments/', '/admin/incomes/', '/admin/expenses/', '/admin/distributions/', '/admin/ledger/', '/admin/reports/', '/admin/periods/'] },
+  { title: 'العائلة', hrefs: ['/admin/messages/', '/admin/monthly-reports/', '/admin/events/', '/admin/announcements/'] },
+  { title: 'النظام', hrefs: ['/admin/notifications/', '/admin/audit/', '/admin/settings/'] },
+];
 /** Mobile bottom bar: the most used pages one tap away; «المزيد» opens the full menu. */
 const MEMBER_TABS = ['/member/', '/member/finance/', '/member/loans/', '/member/deposits/'];
 const MANAGER_TABS = ['/admin/', '/admin/members/', '/admin/contributions/', '/admin/loans/'];
@@ -172,19 +184,15 @@ export function AppShell({ role, children }: { role: 'manager' | 'member'; child
   return (
     <div className="min-h-screen lg:h-dvh lg:overflow-hidden lg:pr-64">
       <aside className="shurfa no-print fixed inset-y-0 right-0 z-30 hidden w-64 bg-brand-900 lg:block">{sidebar}</aside>
-      {open && (
-        <div className="no-print fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-ink/50" onClick={() => setOpen(false)} />
-          <aside className="shurfa absolute inset-y-0 right-0 w-72 bg-brand-900 shadow-xl">
-            <button className="absolute left-3 top-5 text-brand-100" onClick={() => setOpen(false)} aria-label="إغلاق"><X className="size-5" /></button>
-            {sidebar}
-          </aside>
-        </div>
-      )}
+      <MoreSheet open={open} onClose={() => setOpen(false)} name={profile.full_name} email={profile.email}
+        profileHref={role === 'manager' ? '/admin/profile/' : '/member/profile/'} active={active}
+        onSignOut={async () => { setOpen(false); await signOut(); go('/login/', true); }}
+        groups={(role === 'manager' ? MANAGER_MORE : MEMBER_MORE).map(g => ({ title: g.title,
+          items: g.hrefs.map(h => nav.find(n => n.href === h)).filter(Boolean).map(n => ({ href: n!.href, label: n!.label.replace('نَجْد | NAJD AI', 'نَجْد'),
+            icon: <span className="[&>svg]:size-6">{n!.icon}</span>, badge: n!.href === notifHref ? unread : undefined })) })).filter(g => g.items.length)} />
       <div id="app-scroll" className="app-scroll lg:h-dvh lg:overflow-y-auto">
       <header className="vt-top no-print sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
-        <button onClick={() => setOpen(true)} aria-label="القائمة" className="rounded-md p-1.5 hover:bg-white"><Menu className="size-5" /></button>
-        <span className="flex items-center gap-2 text-sm font-semibold"><img src="/brand/mark-plum.svg" alt="" className="h-6 w-7" />{fund?.fund_name}</span>
+        <a href={nav[0].href} className="flex items-center gap-2 text-sm font-semibold"><img src="/brand/mark-plum.svg" alt="" className="h-6 w-7" />{fund?.fund_name}</a>
         <a href={notifHref} className="relative rounded-md p-1.5 hover:bg-white" aria-label="الإشعارات">
           <Bell className="size-5" />
           {unread > 0 && <span className="absolute -top-0.5 -left-0.5 size-2.5 rounded-full bg-gold-500" />}
